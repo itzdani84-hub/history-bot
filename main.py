@@ -1,4 +1,4 @@
-import asyncio, base64, json, os, re, subprocess, sys, time
+import asyncio, base64, json, os, random, re, subprocess, sys, time
 from pathlib import Path
 import requests
 
@@ -6,11 +6,11 @@ NICHE = "real incidents from history, told as gripping true stories"
 import datetime
 CHANNEL = os.getenv("CHANNEL") or ("en" if datetime.date.today().toordinal() % 2 else "hi")
 LANGS = {
-    "en": {"voice": "en-US-AndrewNeural", "say": "2-3 sentences of spoken English", "caption": "exactly the same text as say"},
-    "hi": {"voice": "hi-IN-MadhurNeural", "say": "2-3 sentences of spoken Hindi in Devanagari", "caption": "the same words written in Roman Hinglish"},
+    "en": {"voice": "en-US-AndrewMultilingualNeural", "rate": "-4%", "pitch": "-3Hz", "gemini": "Charon", "style": "deep, gripping documentary narrator", "say": "2-3 sentences of spoken English", "caption": "exactly the same text as say"},
+    "hi": {"voice": "hi-IN-MadhurNeural", "rate": "-2%", "pitch": "-4Hz", "gemini": "Algieba", "style": "warm, suspenseful Hindi storyteller", "say": "2-3 sentences of spoken Hindi in Devanagari", "caption": "the same words written in Roman Hinglish"},
 }
 VOICE = LANGS[CHANNEL]["voice"]
-FPS = 24
+RENDER_MINUTES = 26
 OUT = Path("out"); OUT.mkdir(exist_ok=True)
 HIST = Path(f"history_{CHANNEL}.json")
 if os.getenv(f"YT_REFRESH_TOKEN_{CHANNEL.upper()}"):
@@ -97,8 +97,8 @@ def write_script(hist):
     L = LANGS[CHANNEL]
     s = gemini(f"""Write an 8-10 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
 Storytelling: tense opening hook, background, build-up, the incident, aftermath, closing line. No gore.
-Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."],
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji",
+Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "thumb_text": "2-4 punchy words in Latin script",
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
 "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 35 to 45 scenes, about 1200-1400 words of narration in total.
 SOURCE:
@@ -107,41 +107,108 @@ SOURCE:
     s["description"] += "\n\nSource: https://en.wikipedia.org/wiki/" + wiki.replace(" ", "_")
     return s
 
-async def speak(scenes):
+def chunks(scenes):
+    out, cur = [], []
+    for s in scenes:
+        cur.append(s)
+        if sum(len(x["say"]) for x in cur) > 1300: out.append(cur); cur = []
+    return out + ([cur] if cur else [])
+
+def gemini_tts(text, path):
+    L = LANGS[CHANNEL]
+    for model in ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"):
+        for attempt in range(3):
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=600,
+                json={"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": L["style"]}}]}],
+                      "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": L["gemini"]}}}})
+            if r.ok:
+                path.write_bytes(base64.b64decode(r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])); return
+            print(model, r.status_code, r.text[:300])
+            if r.status_code == 429 and "PerDay" in r.text: break
+            time.sleep(35 * (attempt + 1))
+    raise RuntimeError("Gemini TTS unavailable")
+
+async def edge(text, path):
     import edge_tts
-    for i, s in enumerate(scenes):
-        await edge_tts.Communicate(s["say"], VOICE, rate="+8%").save(str(OUT / f"v{i}.mp3"))
+    for attempt in range(4):
+        try:
+            await edge_tts.Communicate(text, VOICE, rate=LANGS[CHANNEL]["rate"], pitch=LANGS[CHANNEL]["pitch"]).save(str(path)); return
+        except Exception as e:
+            if attempt == 3: raise
+            print("Edge retry:", e); await asyncio.sleep(10 * (attempt + 1))
+
+def narrate(groups):
+    try:
+        for i, g in enumerate(groups): gemini_tts(" <long pause> ".join(s["say"] for s in g), OUT/f"v{i}.wav")
+        print("VOICE: Gemini")
+    except Exception as e:
+        print("VOICE: backup Edge voice used because:", e)
+        for i, g in enumerate(groups):
+            asyncio.run(edge(" ".join(s["say"] for s in g), OUT/f"e{i}.mp3"))
+            sh("ffmpeg","-y","-i",str(OUT/f"e{i}.mp3"),"-af","highpass=f=70,equalizer=f=140:t=q:w=1:g=2,equalizer=f=3500:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=3:makeup=2",str(OUT/f"v{i}.wav"))
 
 def make_audio(scenes):
+    groups = chunks(scenes); narrate(groups)
     t, parts = 0.0, []
-    for i, s in enumerate(scenes):
-        d = duration(OUT / f"v{i}.mp3") + 0.25
-        w = OUT / f"a{i}.wav"
-        sh("ffmpeg","-y","-i",str(OUT/f"v{i}.mp3"),"-f","lavfi","-i","sine=frequency=700:duration=0.07",
-           "-filter_complex",f"[1]volume=0.25[p];[0]apad=whole_dur={d}[v];[v][p]amix=duration=first:normalize=0","-ar","44100","-ac","2",str(w))
-        d = duration(w); s["start"], s["end"] = t, t + d; t += d; parts.append(f"file '{w.name}'")
+    for i, g in enumerate(groups):
+        w = OUT/f"a{i}.wav"
+        sh("ffmpeg","-y","-i",str(OUT/f"v{i}.wav"),"-af","apad=pad_dur=0.6","-ar","44100","-ac","2",str(w))
+        d = duration(w)
+        log = subprocess.run(["ffmpeg","-i",str(w),"-af","silencedetect=noise=-35dB:d=0.25","-f","null","-"], capture_output=True, text=True).stderr
+        mids = [(float(x) + float(y)) / 2 for x, y in zip(re.findall(r"silence_start: ([\d.]+)", log), re.findall(r"silence_end: ([\d.]+)", log))]
+        total, done, last = sum(len(s["say"]) for s in g), 0, 0.0
+        for j, s in enumerate(g):
+            done += len(s["say"]); guess = d * done / total
+            near = [x for x in mids if abs(x - guess) < 4 and x > last + 1]
+            end = d if j == len(g) - 1 else min(near, key=lambda x: abs(x - guess)) if near else guess
+            s["start"], s["end"] = t + last, t + end; last = end
+        t += d; parts.append(f"file '{w.name}'")
     (OUT/"list.txt").write_text("\n".join(parts))
     sh("ffmpeg","-y","-f","concat","-safe","0","-i",str(OUT/"list.txt"),str(OUT/"voice.wav"))
+    mix(scenes, t)
     return t
 
-def render(scenes, total):
+def mix(scenes, total):
+    tracks = list(Path("music").glob("*.mp3"))
+    if tracks: music = ["-stream_loop","-1","-i",str(random.choice(tracks))]
+    else:
+        f = random.choice([55, 62, 73])
+        music = ["-f","lavfi","-i",f"aevalsrc='(sin(2*PI*{f}*t)+0.6*sin(2*PI*{f*1.5}*t)+0.3*sin(2*PI*{f*2.01}*t))*(0.6+0.4*sin(2*PI*0.08*t))/2':s=44100"]
+    sh("ffmpeg","-y","-f","lavfi","-i","anoisesrc=d=0.7:c=pink:a=0.6","-af","highpass=f=300,lowpass=f=3000,afade=t=in:d=0.45,afade=t=out:st=0.45:d=0.25",str(OUT/"whoosh.wav"))
+    n = len(scenes)
+    fx = f"[2]asplit={n}" + "".join(f"[w{i}]" for i in range(n)) + ";"
+    fx += "".join(f"[w{i}]adelay={max(int((s['start']-0.3)*1000),0)}:all=1[d{i}];" for i, s in enumerate(scenes))
+    fx += "".join(f"[d{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,volume=0.25[fx];[1]volume=0.09[m];[0][m][fx]amix=inputs=3:duration=first:normalize=0"
+    sh("ffmpeg","-y","-i",str(OUT/"voice.wav"),*music,"-i",str(OUT/"whoosh.wav"),"-filter_complex",fx,"-t",str(total),str(OUT/"mix.wav"))
+
+def render(script, total, theme):
     from playwright.sync_api import sync_playwright
-    ff = subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","image2pipe","-framerate",str(FPS),"-i","-",
-        "-i",str(OUT/"voice.wav"),"-af","loudnorm=I=-14:TP=-1.5","-c:v","libx264","-pix_fmt","yuv420p",
-        "-c:a","aac","-ar","44100","-shortest",str(OUT/"reel.mp4")], stdin=subprocess.PIPE)
+    scenes = script["scenes"]
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 1920, "height": 1080})
         page.goto(Path("template.html").resolve().as_uri())
-        page.evaluate("s => window.load(s)", scenes)
-        for f in range(int(total * FPS)):
-            page.evaluate("t => window.seek(t)", f / FPS)
-            shot = page.screenshot(type="jpeg", quality=90)
-            if f == FPS * 2: (OUT/"thumb.jpg").write_bytes(shot)
-            ff.stdin.write(shot)
+        page.evaluate("a => window.load(a[0], a[1])", [scenes, theme])
+        t0 = time.time()
+        for k in range(12):
+            page.evaluate("t => window.seek(t)", total * k / 12); page.screenshot(type="jpeg", quality=88)
+        per = (time.time() - t0) / 12
+        fps = int(max(12, min(24, RENDER_MINUTES * 60 / (total * per))))
+        print(f"{total/60:.1f} min video, {per:.2f}s per frame, {fps} fps")
+        ff = subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","image2pipe","-framerate",str(fps),"-i","-",
+            "-i",str(OUT/"mix.wav"),"-vf","noise=alls=6:allf=t","-af","loudnorm=I=-14:TP=-1.5","-c:v","libx264","-preset","veryfast","-crf","23",
+            "-r","24","-pix_fmt","yuv420p","-c:a","aac","-ar","44100","-shortest",str(OUT/"reel.mp4")], stdin=subprocess.PIPE)
+        for f in range(int(total * fps)):
+            page.evaluate("t => window.seek(t)", f / fps)
+            ff.stdin.write(page.screenshot(type="jpeg", quality=88))
+        ff.stdin.close()
+        if ff.wait(): sys.exit("ffmpeg failed")
+        page.set_viewport_size({"width": 1280, "height": 720})
+        pic = next((s["image"] for s in scenes if s.get("image")), "")
+        page.evaluate("a => window.thumb(a[0], a[1], a[2])", [script.get("thumb_text") or script["title"][:30], pic, theme])
+        page.screenshot(path=str(OUT/"thumb.jpg"), type="jpeg", quality=88)
         b.close()
-    ff.stdin.close()
-    if ff.wait(): sys.exit("ffmpeg failed")
 
 def upload(s):
     from googleapiclient.http import MediaFileUpload
@@ -160,8 +227,8 @@ if __name__ == "__main__":
     script = write_script(hist)
     credits = add_pictures(script["scenes"])
     if credits: script["description"] = (script["description"] + "\n\nPictures (cropped):\n" + "\n".join(credits))[:4900].replace("<", "").replace(">", "")
-    asyncio.run(speak(script["scenes"]))
-    render(script["scenes"], make_audio(script["scenes"]))
+    theme = sum(len(json.loads(f.read_text())) for f in Path(".").glob("history_*.json")) if HIST.exists() or os.getenv("UPLOAD", "true") == "true" else random.randrange(30)
+    render(script, make_audio(script["scenes"]), theme)
     if os.getenv("UPLOAD", "true") == "true":
         hist.append({"title": script["title"], "topic": script["topic"], "id": upload(script)})
     HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))

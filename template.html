@@ -1,29 +1,60 @@
 <!doctype html><meta charset="utf-8"><style>
-body{margin:0;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(circle,#17254d,#030408 70%);color:#fff;font:700 46px 'Noto Sans',Arial,sans-serif;text-align:center}
-div,img{position:absolute;box-sizing:border-box}
-#img{inset:0;width:100%;height:100%;object-fit:cover}
-#card{top:220px;width:100%;font:380px 'Noto Color Emoji','Segoe UI Emoji'}
-#shade{inset:0;background:linear-gradient(#000a,transparent 25%,transparent 55%,#000e)}
-#head{top:60px;left:70px;background:#2455d6;border-radius:16px;padding:14px 32px}
-#cap{bottom:55px;width:100%;padding:0 140px;line-height:1.6;color:#aab;text-shadow:0 3px 8px #000}
+body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#050507;color:#fff;font:700 46px 'Noto Sans',Arial,sans-serif;text-align:center}
+div,img,canvas{position:absolute;box-sizing:border-box}
+#bg,#fx,.full{inset:0;width:100%;height:100%}
+#bg{object-fit:cover;opacity:.45}
+#frame{overflow:hidden}#img{width:100%;height:100%;object-fit:cover}
+#card{top:220px;width:100%;font:360px 'Noto Color Emoji','Segoe UI Emoji'}
+#grade{mix-blend-mode:soft-light;opacity:.7}
+#shade{background:radial-gradient(transparent 45%,#000c),linear-gradient(#0008,transparent 22%,transparent 58%,#000e)}
+#head{top:60px;left:70px;padding:14px 32px;background:var(--a);color:#111}
+#stat{top:150px;right:70px;font-size:150px;color:var(--a);text-shadow:0 6px 30px #000}
+#chap{top:420px;width:100%;font-size:110px;letter-spacing:6px;text-transform:uppercase;text-shadow:0 8px 40px #000}
+#cap{bottom:55px;width:100%;padding:0 150px;line-height:1.6;color:#bbc;text-shadow:0 3px 8px #000}
 #cap span{display:inline-block;margin:0 6px;padding:0 6px;border-radius:8px}
-#cap .done{color:#fff}#cap .on{color:#fff;background:#3b82f6}
-#bar{bottom:0;left:0;height:10px;background:#3b82f6}</style>
-<img id="img"><div id="card"></div><div id="shade"></div><div id="head"></div><div id="cap"></div><div id="bar"></div>
+#cap .done{color:#fff}#cap .on{color:#111;background:var(--a);text-shadow:none}
+#flash{background:#fff;opacity:0}#bar{bottom:0;left:0;height:10px;background:var(--a)}
+#th{inset:0;display:none;text-align:left}#th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#th b{position:absolute;font:900 130px/1.05 'Noto Sans',Impact,sans-serif;text-transform:uppercase;text-shadow:0 8px 30px #000}</style>
+<img id="bg"><div id="frame"><img id="img"></div><div id="card"></div><div id="grade" class="full"></div><div id="shade" class="full"></div><canvas id="fx" width="480" height="270"></canvas>
+<div id="head"></div><div id="stat"></div><div id="chap"></div><div id="cap"></div><div id="flash" class="full"></div><div id="bar"></div><div id="th"></div>
 <script>
-let S=[],cur=-1,part=-1,words=[],starts=[],len=0;const $=i=>document.getElementById(i);
-window.load=s=>{S=s;return Promise.all(s.filter(x=>x.image).map(x=>{const m=new Image();m.src=x.image;return m.decode()}))};
+const THEMES=[['#f5c451','#7a4a12','Noto Serif','dust'],['#ff5a4d','#5a0d12','Noto Sans','ember'],['#4fd1ff','#08345a','Noto Sans','snow'],['#8ee68a','#12401f','Noto Serif','rain'],['#d7a6ff','#35145a','Noto Sans','dust'],['#ffffff','#333333','Noto Serif','snow']];
+const LAYOUT=[[0,0,1920,1080,0,0],[260,110,1400,720,30,8],[60,170,1180,720,8,6],[680,170,1180,720,8,6],[400,90,1120,760,2,22]];
+let S=[],T,n=0,cur=-1,part=-1,words=[],starts=[],len=0,blur=[];const $=i=>document.getElementById(i);
+const cl=x=>Math.min(Math.max(x,0),1),ease=x=>1-Math.pow(1-cl(x),3);
+window.load=async(s,k)=>{S=s;n=k;T=THEMES[k%THEMES.length];document.documentElement.style.setProperty('--a',T[0]);
+ document.body.style.fontFamily=T[2];$('grade').style.background=T[1];
+ for(let i=0;i<S.length;i++)if(S[i].image){const m=new Image();m.src=S[i].image;await m.decode();
+  const c=document.createElement('canvas');c.width=48;c.height=27;c.getContext('2d').drawImage(m,0,0,48,27);blur[i]=c.toDataURL()}};
+function particles(t){const g=$('fx').getContext('2d'),k=T[3];g.clearRect(0,0,480,270);g.fillStyle=g.strokeStyle=k=='ember'?'#ff9a3c':'#fff';
+ for(let i=0;i<60;i++){const v=k=='rain'?260:k=='snow'?22:9,d=k=='ember'||k=='dust'?-1:1;
+  const y=((i*97+d*t*v*(1+i%3/3))%270+270)%270,x=(i*173+Math.sin(t+i)*9)%480;g.globalAlpha=.2+i%4*.12;
+  if(k=='rain'){g.fillRect(x,y,.6,8)}else{g.beginPath();g.arc(x,y,.5+i%3*.5,0,7);g.fill()}}}
 window.seek=t=>{
- let i=S.findIndex(s=>t<s.end);if(i<0)i=S.length-1;const s=S[i],l=t-s.start,d=s.end-s.start;
- if(i!==cur){cur=i;part=-1;$('head').textContent=s.heading;
-  $('img').style.display=s.image?'':'none';if(s.image)$('img').src=s.image;$('card').textContent=s.image?'':s.emoji;
+ let i=S.findIndex(s=>t<s.end);if(i<0)i=S.length-1;const s=S[i],l=t-s.start,d=s.end-s.start,v=i+n,L=LAYOUT[v%LAYOUT.length];
+ if(i!==cur){cur=i;part=-1;const has=!!s.image,f=$('frame').style;
+  $('head').textContent=s.heading;$('stat').textContent=s.stat||'';$('chap').textContent=s.chapter||'';$('card').textContent=has?'':s.emoji;
+  $('frame').style.display=$('bg').style.display=has?'':'none';if(has){$('img').src=s.image;$('bg').src=blur[i]}
+  Object.assign(f,{left:L[0]+'px',top:L[1]+'px',width:L[2]+'px',height:L[3]+'px',borderRadius:L[4]+'px',border:L[5]+'px solid #fff'});
   words=s.caption.split(/\s+/);len=0;starts=words.map(w=>{const a=len;len+=w.length+1;return a})}
- const q=Math.min(l/(d-.25),.999)*len;let k=0;while(k+1<words.length&&starts[k+1]<=q)k++;
- const g=Math.floor(k/12);
- if(g!==part){part=g;$('cap').replaceChildren(...words.slice(g*12,g*12+12).map(w=>Object.assign(document.createElement('span'),{textContent:w})))}
- [...$('cap').children].forEach((c,j)=>c.className=g*12+j<k?'done':g*12+j===k?'on':'');
- $('img').style.transform=`scale(${1.04+l/d*.1}) translateX(${(i%2?1:-1)*(l/d*24-12)}px)`;
- $('img').style.opacity=Math.min(l/.4,1);
- $('bar').style.width=(t/S[S.length-1].end*100)+'%';
-};
+ const q=Math.min(l/Math.max(d-.3,.5),.999)*len;let k=0;while(k+1<words.length&&starts[k+1]<=q)k++;
+ const g=Math.floor(k/11);if(g!==part){part=g;$('cap').replaceChildren(...words.slice(g*11,g*11+11).map(w=>Object.assign(document.createElement('span'),{textContent:w})))}
+ [...$('cap').children].forEach((c,j)=>c.className=g*11+j<k?'done':g*11+j===k?'on':'');
+ const p=cl(l/d),e=ease(l/.6),move=[`scale(${1.04+p*.16})`,`scale(${1.2-p*.16})`,`scale(1.18) translateX(${p*100-50}px)`,`scale(1.18) translateX(${50-p*100}px)`,`scale(1.18) translateY(${40-p*80}px)`];
+ $('img').style.transform=move[v%5];
+ const f=$('frame').style,tr=v%6;f.opacity=1;f.clipPath='none';f.transform=`rotate(${v%5==4?-2+p*3:0}deg)`;
+ if(tr==0)f.opacity=e;if(tr==1)f.transform+=` translateX(${(1-e)*1900}px)`;if(tr==2)f.transform+=` scale(${1.5-.5*e})`;
+ if(tr==3)f.clipPath=`inset(0 ${(1-e)*100}% 0 0)`;if(tr==4)f.clipPath=`circle(${e*75}% at 50% 50%)`;if(tr==5)f.transform+=` translateY(${(1-e)*1100}px)`;
+ $('flash').style.opacity=tr==2?cl(.8-l*4):0;
+ $('head').style.transform=`translateX(${(ease((l-.2)/.5)-1)*900}px)`;
+ const big=s.chapter&&l<2.2;$('chap').style.opacity=big?cl(l*3)*cl((2.2-l)*3):0;$('chap').style.transform=`scale(${.9+l*.05})`;
+ $('stat').style.transform=`scale(${ease((l-.7)/.4)})`;
+ particles(t);$('bar').style.width=(t/S[S.length-1].end*100)+'%'};
+window.thumb=async(text,pic,k)=>{const c=THEMES[k%THEMES.length],box=$('th'),v=k%4;box.style.display='block';box.style.background=c[1];
+ box.innerHTML=(pic?'<img>':'')+'<div class="full"></div><b></b>';const m=box.querySelector('img'),o=box.querySelector('div'),b=box.querySelector('b');
+ if(m){m.src=pic;await m.decode()}b.textContent=text;
+ o.style.background=['linear-gradient(90deg,#000e 35%,transparent 70%)','linear-gradient(transparent 40%,#000e)','linear-gradient(270deg,'+c[1]+' 35%,transparent 70%)','radial-gradient(transparent 30%,#000d)'][v];
+ Object.assign(b.style,[{left:'60px',top:'180px',width:'620px',color:c[0]},{left:'50px',bottom:'50px',width:'1180px',color:'#fff'},{right:'50px',top:'180px',width:'600px',color:'#fff'},{left:'40px',top:'40px',maxWidth:'1150px',color:'#111',background:c[0],padding:'10px 30px',textShadow:'none'}][v]);
+ box.style.border=v%2?'16px solid '+c[0]:'none'};
 </script>
