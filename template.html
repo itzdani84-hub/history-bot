@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(circle,#17254d,#030408 70%);color:#fff;font:700 46px 'Noto Sans',Arial,sans-serif;text-align:center}
+div,img{position:absolute;box-sizing:border-box}
+#img{inset:0;width:100%;height:100%;object-fit:cover}
+#card{top:220px;width:100%;font:380px 'Noto Color Emoji','Segoe UI Emoji'}
+#shade{inset:0;background:linear-gradient(#000a,transparent 25%,transparent 55%,#000e)}
+#head{top:60px;left:70px;background:#2455d6;border-radius:16px;padding:14px 32px}
+#cap{bottom:55px;width:100%;padding:0 140px;line-height:1.6;color:#aab;text-shadow:0 3px 8px #000}
+#cap span{display:inline-block;margin:0 6px;padding:0 6px;border-radius:8px}
+#cap .done{color:#fff}#cap .on{color:#fff;background:#3b82f6}
+#bar{bottom:0;left:0;height:10px;background:#3b82f6}</style>
+<img id="img"><div id="card"></div><div id="shade"></div><div id="head"></div><div id="cap"></div><div id="bar"></div>
+<script>
+let S=[],cur=-1,part=-1,words=[],starts=[],len=0;const $=i=>document.getElementById(i);
+window.load=s=>{S=s;return Promise.all(s.filter(x=>x.image).map(x=>{const m=new Image();m.src=x.image;return m.decode()}))};
+window.seek=t=>{
+ let i=S.findIndex(s=>t<s.end);if(i<0)i=S.length-1;const s=S[i],l=t-s.start,d=s.end-s.start;
+ if(i!==cur){cur=i;part=-1;$('head').textContent=s.heading;
+  $('img').style.display=s.image?'':'none';if(s.image)$('img').src=s.image;$('card').textContent=s.image?'':s.emoji;
+  words=s.caption.split(/\s+/);len=0;starts=words.map(w=>{const a=len;len+=w.length+1;return a})}
+ const q=Math.min(l/(d-.25),.999)*len;let k=0;while(k+1<words.length&&starts[k+1]<=q)k++;
+ const g=Math.floor(k/12);
+ if(g!==part){part=g;$('cap').replaceChildren(...words.slice(g*12,g*12+12).map(w=>Object.assign(document.createElement('span'),{textContent:w})))}
+ [...$('cap').children].forEach((c,j)=>c.className=g*12+j<k?'done':g*12+j===k?'on':'');
+ $('img').style.transform=`scale(${1.04+l/d*.1}) translateX(${(i%2?1:-1)*(l/d*24-12)}px)`;
+ $('img').style.opacity=Math.min(l/.4,1);
+ $('bar').style.width=(t/S[S.length-1].end*100)+'%';
+};
+</script>
