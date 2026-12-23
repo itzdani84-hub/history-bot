@@ -9,6 +9,7 @@ permissions: {contents: write}
 jobs:
   reel:
     runs-on: ubuntu-latest
+    timeout-minutes: 46
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,7 +26,7 @@ jobs:
           CHANNEL: ${{ github.event.inputs.channel }}
           UPLOAD: ${{ github.event.inputs.upload || 'true' }}
       - uses: actions/upload-artifact@v4
-        with: {name: reel, path: out/reel.mp4}
+        with: {name: reel, path: "out/reel.mp4\nout/thumb.jpg"}
       - run: |
           if ls history_*.json; then
             git config user.name bot && git config user.email bot@users.noreply.github.com
