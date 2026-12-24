@@ -1,6 +1,8 @@
 name: daily-history
 on:
-  schedule: [{cron: "0 10 * * *"}]   # starts 3 PM Pakistan
+  schedule:
+    - cron: "47 9 * * *"    # Hinglish, publishes 6 PM Pakistan
+    - cron: "47 15 * * *"   # English, publishes 12 AM Pakistan
   workflow_dispatch:
     inputs:
       upload: {description: "Upload to YouTube? (true/false)", default: "false"}
@@ -9,7 +11,7 @@ permissions: {contents: write}
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 46
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,12 +25,12 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN_EN: ${{ secrets.YT_REFRESH_TOKEN_EN }}
           YT_REFRESH_TOKEN_HI: ${{ secrets.YT_REFRESH_TOKEN_HI }}
-          CHANNEL: ${{ github.event.inputs.channel }}
+          CHANNEL: ${{ github.event.inputs.channel || (github.event.schedule == '47 9 * * *' && 'hi' || 'en') }}
           UPLOAD: ${{ github.event.inputs.upload || 'true' }}
       - uses: actions/upload-artifact@v4
         with: {name: reel, path: "out/reel.mp4\nout/thumb.jpg"}
       - run: |
           if ls history_*.json; then
             git config user.name bot && git config user.email bot@users.noreply.github.com
-            git add history_*.json && (git diff --cached --quiet || (git commit -m history && git push))
+            git add history_*.json && (git diff --cached --quiet || (git commit -m history && git pull --rebase && git push))
           fi
