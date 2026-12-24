@@ -140,12 +140,19 @@ def wikipedia(title):
     r.raise_for_status()
     return next(iter(r.json()["query"]["pages"].values())).get("extract", "")
 
+CATEGORIES = ["shipwrecks and disasters at sea", "wars and daring military operations", "unsolved mysteries", "spies and espionage",
+    "ancient empires and their fall", "natural disasters", "great escapes and survival", "South Asian history", "exploration and expeditions",
+    "famous heists and deceptions", "inventions and accidents in science", "medieval rulers and rebellions"]
+
 def write_script(hist):
     best = [h["title"] for h in sorted(hist, key=lambda h: h.get("views", 0), reverse=True)[:5]]
     used = [h.get("wiki") for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
     taken = {str(u).strip().lower() for u in used}
+    n = len(used) if os.getenv("UPLOAD", "true") == "true" else random.randrange(1000)
+    category = CATEGORIES[n % len(CATEGORIES)]
+    print("TOPIC CATEGORY:", category)
     for _ in range(6):
-        wiki = gemini(f'Pick one topic about {NICHE}. Not any of: {used}. Similar appeal to: {best}. Return JSON {{"wiki": "exact English Wikipedia article title"}}')["wiki"]
+        wiki = gemini(f'Pick one topic about {NICHE}, in the category: {category}. Not any of: {used}. Similar appeal to: {best}. Return JSON {{"wiki": "exact English Wikipedia article title"}}')["wiki"]
         if wiki.strip().lower() in taken: continue
         source = wikipedia(wiki)
         if len(source) > 6000: break
@@ -154,7 +161,7 @@ def write_script(hist):
     s = gemini(f"""Write an 8 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
 Storytelling: tense opening hook, background, build-up, the incident, aftermath, closing line. No gore.
 Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "thumb_text": "2-4 curiosity-building words in Latin script, true to the story", "thumb_prompt": "English image prompt for the thumbnail: one striking subject in close-up, strong emotion or danger, high contrast, empty space on one side, no text, no gore",
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "fx": "one word matching the mood and place of this scene: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
 "images": ["3 different detailed English prompts for AI illustrations of this scene: subject, place, era, clothing, camera angle; no text in image, no gore"], "clip": "for about every third scene, 1-2 English words for generic atmosphere stock footage (ocean storm, desert, fire, old clock), else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 30 to 36 scenes, about 1100 words of narration in total.
 SOURCE:
