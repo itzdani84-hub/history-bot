@@ -51,6 +51,7 @@ window.seek=t=>{
  const big=s.chapter&&l<2.2;$('chap').style.opacity=big?cl(l*3)*cl((2.2-l)*3):0;$('chap').style.transform=`scale(${.9+l*.05})`;
  $('stat').style.transform=`scale(${ease((l-.7)/.4)})`;
  particles(t);$('bar').style.width=(t/S[S.length-1].end*100)+'%'};
+window.clip=async u=>{$('img').src=u;await $('img').decode()};
 window.thumb=async(text,pic,k)=>{const c=THEMES[k%THEMES.length],box=$('th'),v=k%4;box.style.display='block';box.style.background=c[1];
  box.innerHTML=(pic?'<img>':'')+'<div class="full"></div><b></b>';const m=box.querySelector('img'),o=box.querySelector('div'),b=box.querySelector('b');
  if(m){m.src=pic;await m.decode()}b.textContent=text;

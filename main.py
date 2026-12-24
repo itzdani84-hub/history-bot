@@ -10,7 +10,8 @@ LANGS = {
     "hi": {"voice": "hi-IN-MadhurNeural", "rate": "-2%", "pitch": "-4Hz", "gemini": "Algieba", "style": "warm, suspenseful Hindi storyteller", "say": "2-3 sentences of spoken Hindi in Devanagari", "caption": "the same words written in Roman Hinglish"},
 }
 VOICE = LANGS[CHANNEL]["voice"]
-RENDER_MINUTES = 26
+RENDER_MINUTES = 9
+PUBLISH_UTC = {"en": 19, "hi": 13}  # 2 PM US Eastern (winter) / 6 PM Pakistan
 OUT = Path("out"); OUT.mkdir(exist_ok=True)
 HIST = Path(f"history_{CHANNEL}.json")
 if os.getenv(f"YT_REFRESH_TOKEN_{CHANNEL.upper()}"):
@@ -51,6 +52,36 @@ def add_pictures(scenes):
         except Exception as e: print("picture skipped:", e)
         print(s.get("search"), "->", "picture" if "image" in s else "emoji")
     return credits
+
+USED = Path("used_clips.json")
+NO_REPEAT = 600  # a clip can return only after this many other clips
+
+def add_clips(scenes):
+    key = os.getenv("PIXABAY_API_KEY")
+    used = json.loads(USED.read_text()) if USED.exists() else []
+    if not key: return used
+    recent, found = set(used[-NO_REPEAT:]), {}
+    for i, s in enumerate(scenes):
+        q = (s.get("clip") or "").strip()[:100]
+        if not q: continue
+        try:
+            if q not in found:
+                r = requests.get("https://pixabay.com/api/videos/", params={"key": key, "q": q, "per_page": 100, "safesearch": "true", "video_type": "film"}, timeout=30)
+                if not r.ok: print("Pixabay", r.status_code); continue
+                found[q] = r.json()["hits"]
+            fresh = [h for h in found[q] if h["id"] not in recent]
+            if not fresh: continue
+            hit = random.choice(fresh[:25])
+            src, d = OUT/f"clip{i}.mp4", OUT/f"clip{i}"; d.mkdir(exist_ok=True)
+            data = requests.get(hit["videos"]["medium"]["url"], timeout=120); data.raise_for_status(); src.write_bytes(data.content)
+            sh("ffmpeg","-y","-stream_loop","-1","-i",str(src),"-t",str(s["end"] - s["start"] + 0.2),"-an",
+               "-vf","fps=12,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720","-q:v","4",str(d/"%05d.jpg"))
+            s["frames"] = [f.resolve().as_uri() for f in sorted(d.glob("*.jpg"))]
+            s["image"] = "data:image/jpeg;base64," + base64.b64encode((d/"00001.jpg").read_bytes()).decode()
+            recent.add(hit["id"]); used.append(hit["id"])
+        except Exception as e: print("clip skipped:", type(e).__name__)
+        print("clip", q, "->", "added" if "frames" in s else "kept picture")
+    return used
 
 def update_stats(hist):
     ids = [h["id"] for h in hist if h.get("id")][-50:]
@@ -95,12 +126,12 @@ def write_script(hist):
         if len(source) > 6000: break
     else: sys.exit("no good source article")
     L = LANGS[CHANNEL]
-    s = gemini(f"""Write an 8-10 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
+    s = gemini(f"""Write an 8 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
 Storytelling: tense opening hook, background, build-up, the incident, aftermath, closing line. No gore.
 Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "thumb_text": "2-4 punchy words in Latin script",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
-"search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
-35 to 45 scenes, about 1200-1400 words of narration in total.
+"clip": "for about every third scene, 1-2 English words for generic atmosphere stock footage (ocean storm, desert, fire, old clock), else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+30 to 36 scenes, about 1100 words of narration in total.
 SOURCE:
 {source[:40000]}""")
     s["wiki"] = wiki
@@ -189,10 +220,17 @@ def render(script, total, theme):
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 1920, "height": 1080})
         page.goto(Path("template.html").resolve().as_uri())
-        page.evaluate("a => window.load(a[0], a[1])", [scenes, theme])
+        page.evaluate("a => window.load(a[0], a[1])", [[{k: v for k, v in s.items() if k != "frames"} for s in scenes], theme])
+        def draw(t):
+            page.evaluate("t => window.seek(t)", t)
+            s = next((s for s in scenes if t < s["end"]), scenes[-1])
+            if s.get("frames"):
+                page.evaluate("u => window.clip(u)", s["frames"][min(int(max(t - s["start"], 0) * 12), len(s["frames"]) - 1)])
+        cdp = page.context.new_cdp_session(page)
+        grab = lambda: base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])
         t0 = time.time()
         for k in range(12):
-            page.evaluate("t => window.seek(t)", total * k / 12); page.screenshot(type="jpeg", quality=88)
+            draw(total * k / 12); grab()
         per = (time.time() - t0) / 12
         fps = int(max(12, min(24, RENDER_MINUTES * 60 / (total * per))))
         print(f"{total/60:.1f} min video, {per:.2f}s per frame, {fps} fps")
@@ -200,12 +238,13 @@ def render(script, total, theme):
             "-i",str(OUT/"mix.wav"),"-vf","noise=alls=6:allf=t","-af","loudnorm=I=-14:TP=-1.5","-c:v","libx264","-preset","veryfast","-crf","23",
             "-r","24","-pix_fmt","yuv420p","-c:a","aac","-ar","44100","-shortest",str(OUT/"reel.mp4")], stdin=subprocess.PIPE)
         for f in range(int(total * fps)):
-            page.evaluate("t => window.seek(t)", f / fps)
-            ff.stdin.write(page.screenshot(type="jpeg", quality=88))
+            draw(f / fps)
+            ff.stdin.write(grab())
         ff.stdin.close()
         if ff.wait(): sys.exit("ffmpeg failed")
-        page.set_viewport_size({"width": 1280, "height": 720})
-        pic = next((s["image"] for s in scenes if s.get("image")), "")
+        page = b.new_page(viewport={"width": 1280, "height": 720})
+        page.goto(Path("template.html").resolve().as_uri())
+        pic = next((s["image"] for s in sorted(scenes, key=lambda x: "frames" in x) if s.get("image")), "")
         page.evaluate("a => window.thumb(a[0], a[1], a[2])", [script.get("thumb_text") or script["title"][:30], pic, theme])
         page.screenshot(path=str(OUT/"thumb.jpg"), type="jpeg", quality=88)
         b.close()
@@ -214,6 +253,10 @@ def upload(s):
     from googleapiclient.http import MediaFileUpload
     body = {"snippet": {"title": s["title"][:100], "description": s["description"][:4900].replace("<", "").replace(">", ""), "tags": s["tags"][:10], "categoryId": "27"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
+    now = datetime.datetime.now(datetime.timezone.utc)
+    when = now.replace(hour=PUBLISH_UTC[CHANNEL], minute=0, second=0, microsecond=0)
+    if datetime.timedelta(minutes=10) < when - now:
+        body["status"].update(privacyStatus="private", publishAt=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
     yt = youtube()
     vid = yt.videos().insert(part="snippet,status", body=body,
         media_body=MediaFileUpload(str(OUT/"reel.mp4"), resumable=True)).execute()["id"]
@@ -228,7 +271,11 @@ if __name__ == "__main__":
     credits = add_pictures(script["scenes"])
     if credits: script["description"] = (script["description"] + "\n\nPictures (cropped):\n" + "\n".join(credits))[:4900].replace("<", "").replace(">", "")
     theme = sum(len(json.loads(f.read_text())) for f in Path(".").glob("history_*.json")) if HIST.exists() or os.getenv("UPLOAD", "true") == "true" else random.randrange(30)
-    render(script, make_audio(script["scenes"]), theme)
+    total = make_audio(script["scenes"])
+    used = add_clips(script["scenes"])
+    if any("frames" in s for s in script["scenes"]): script["description"] = "Illustrative footage: Pixabay (pixabay.com)\n\n" + script["description"]
+    render(script, total, theme)
     if os.getenv("UPLOAD", "true") == "true":
         hist.append({"title": script["title"], "topic": script["topic"], "id": upload(script)})
+        USED.write_text(json.dumps(used[-3000:]))
     HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
