@@ -1,4 +1,4 @@
-import asyncio, base64, json, os, random, re, subprocess, sys, time
+import array, math, wave, asyncio, base64, json, os, random, re, subprocess, sys, time
 from pathlib import Path
 import requests
 
@@ -11,6 +11,7 @@ LANGS = {
 }
 VOICE = LANGS[CHANNEL]["voice"]
 RENDER_MINUTES = 9
+STYLE = 0  # set per video
 PUBLISH_UTC = {"en": 19, "hi": 13}  # 2 PM US Eastern (winter) / 6 PM Pakistan
 OUT = Path("out"); OUT.mkdir(exist_ok=True)
 HIST = Path(f"history_{CHANNEL}.json")
@@ -224,17 +225,35 @@ def make_audio(scenes):
     mix(scenes, t)
     return t
 
+def slow_music():
+    """Original slow pad + soft piano-like notes, generated here, so nobody else owns it."""
+    rate, bar, shift = 22050, [6.0, 4.5, 4.5, 7.5, 3.0, 3.0][STYLE], [0.84, 1.0, 0.94, 0.75, 1.12, 1.06][STYLE]
+    chords = [[(220,261.6,329.6),(174.6,220,261.6),(130.8,164.8,196),(196,246.9,293.7)],
+                            [(146.8,174.6,220),(116.5,146.8,174.6),(174.6,220,261.6),(130.8,164.8,196)],
+                            [(164.8,196,246.9),(130.8,164.8,196),(196,246.9,293.7),(146.8,185,220)]][[0, 2, 1, 1, 2, 0][STYLE]]
+    pcm = array.array("h")
+    for chord in chords:
+        for n in range(int(bar * rate)):
+            t = n / rate
+            fade = min(t / 1.5, (bar - t) / 1.5, 1)
+            v = sum(math.sin(math.tau * f * shift * t) for f in chord) * fade
+            step = bar / 4; k = int(t / step); u = t - k * step
+            v += 1.4 * math.sin(math.tau * chord[k % 3] * 2 * shift * u) * math.exp(-2.5 * u) * min(u * 80, 1) * min((bar - t) * 20, 1)
+            pcm.append(int(v * 5000))
+    with wave.open(str(OUT/"music.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm.tobytes())
+    return OUT/"music.wav"
+
 def mix(scenes, total):
     tracks = list(Path("music").glob("*.mp3"))
     if tracks: music = ["-stream_loop","-1","-i",str(random.choice(tracks))]
     else:
-        f = random.choice([55, 62, 73])
-        music = ["-f","lavfi","-i",f"aevalsrc='(sin(2*PI*{f}*t)+0.6*sin(2*PI*{f*1.5}*t)+0.3*sin(2*PI*{f*2.01}*t))*(0.6+0.4*sin(2*PI*0.08*t))/2':s=44100"]
+        music = ["-stream_loop","-1","-i",str(slow_music())]
     sh("ffmpeg","-y","-f","lavfi","-i","anoisesrc=d=0.7:c=pink:a=0.6","-af","highpass=f=300,lowpass=f=3000,afade=t=in:d=0.45,afade=t=out:st=0.45:d=0.25",str(OUT/"whoosh.wav"))
     n = len(scenes)
     fx = f"[2]asplit={n}" + "".join(f"[w{i}]" for i in range(n)) + ";"
     fx += "".join(f"[w{i}]adelay={max(int((s['start']-0.3)*1000),0)}:all=1[d{i}];" for i, s in enumerate(scenes))
-    fx += "".join(f"[d{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,volume=0.25[fx];[1]volume=0.09[m];[0][m][fx]amix=inputs=3:duration=first:normalize=0"
+    fx += "".join(f"[d{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,volume=0.25[fx];[1]volume=0.07[m];[0][m][fx]amix=inputs=3:duration=first:normalize=0"
     sh("ffmpeg","-y","-i",str(OUT/"voice.wav"),*music,"-i",str(OUT/"whoosh.wav"),"-filter_complex",fx,"-t",str(total),str(OUT/"mix.wav"))
 
 def render(script, total, theme):
@@ -297,6 +316,7 @@ if __name__ == "__main__":
     if PREVIEW: script["scenes"] = script["scenes"][:5]
     theme = len(hist) + (3 if CHANNEL == "hi" else 0)
     if os.getenv("UPLOAD", "true") != "true": theme = random.randrange(24)
+    STYLE = theme % 6
     ai = ai_images(script["scenes"], theme, script)
     credits = [] if ai else add_pictures(script["scenes"])
     if ai: script["description"] = "Illustrations are AI-generated.\n\n" + script["description"]
