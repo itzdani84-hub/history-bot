@@ -354,6 +354,6 @@ if __name__ == "__main__":
     script["description"] = extra + "\n\n" + script["description"]
     render(script, total, theme)
     if os.getenv("UPLOAD", "true") == "true":
-        hist.append({"title": script["title"], "topic": script["topic"], "id": upload(script)})
+        hist.append({"title": script["title"], "wiki": script["wiki"], "id": upload(script)})
         USED.write_text(json.dumps(used[-3000:]))
     HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
