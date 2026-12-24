@@ -17,6 +17,9 @@ HIST = Path(f"history_{CHANNEL}.json")
 if os.getenv(f"YT_REFRESH_TOKEN_{CHANNEL.upper()}"):
     os.environ["YT_REFRESH_TOKEN"] = os.environ[f"YT_REFRESH_TOKEN_{CHANNEL.upper()}"]
 
+PREVIEW = os.getenv("PREVIEW") == "true"  # short sample, never uploads
+if PREVIEW: os.environ["UPLOAD"] = "false"
+
 def sh(*a): return subprocess.run(a, check=True, capture_output=True, text=True).stdout
 def duration(p): return float(sh("ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(p)))
 
@@ -291,6 +294,7 @@ if __name__ == "__main__":
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
     script = write_script(hist)
+    if PREVIEW: script["scenes"] = script["scenes"][:5]
     theme = len(hist) + (3 if CHANNEL == "hi" else 0)
     if os.getenv("UPLOAD", "true") != "true": theme = random.randrange(24)
     ai = ai_images(script["scenes"], theme, script)
