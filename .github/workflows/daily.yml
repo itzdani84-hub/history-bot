@@ -5,6 +5,7 @@ on:
     - cron: "47 15 * * *"   # English, publishes 12 AM Pakistan
   workflow_dispatch:
     inputs:
+      preview: {description: "Short preview only, no upload", type: boolean, default: false}
       upload: {description: "Upload to YouTube? (true/false)", default: "false"}
       channel: {description: "en or hi", default: "en"}
 permissions: {contents: write}
@@ -28,6 +29,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          PREVIEW: ${{ github.event.inputs.preview }}
           CHANNEL: ${{ github.event.inputs.channel || (github.event.schedule == '47 9 * * *' && 'hi' || 'en') }}
           UPLOAD: ${{ github.event.inputs.upload || 'true' }}
       - uses: actions/upload-artifact@v4
