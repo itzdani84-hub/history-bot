@@ -83,6 +83,25 @@ def add_clips(scenes):
         print("clip", q, "->", "added" if "frames" in s else "kept picture")
     return used
 
+ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
+
+def ai_images(scenes, theme, script):
+    jobs = [(i, f"{p}, {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:3]]
+    if script.get("thumb_prompt"): jobs.append((-1, script["thumb_prompt"] + ", vivid colors, dramatic lighting, no text, no watermark"))
+    try:
+        import images
+        with images.app.run():
+            results = list(images.Flux().make.map([p for _, p in jobs], return_exceptions=True))
+        for n, ((i, _), data) in enumerate(zip(jobs, results)):
+            if not isinstance(data, bytes): continue
+            f = OUT/f"ai{n}.jpg"; f.write_bytes(data)
+            if i < 0: script["thumb_image"] = "data:image/jpeg;base64," + base64.b64encode(data).decode(); continue
+            s = scenes[i]; s.setdefault("shots", []).append(f.resolve().as_uri())
+            s.setdefault("image", "data:image/jpeg;base64," + base64.b64encode(data).decode())
+        print("AI images:", sum(len(s.get("shots", [])) for s in scenes), "of", len(jobs))
+    except Exception as e: print("AI images failed:", e)
+    return any(s.get("shots") for s in scenes)
+
 def update_stats(hist):
     ids = [h["id"] for h in hist if h.get("id")][-50:]
     if not ids or not os.getenv("YT_REFRESH_TOKEN"): return
@@ -120,17 +139,19 @@ def wikipedia(title):
 def write_script(hist):
     best = [h["title"] for h in sorted(hist, key=lambda h: h.get("views", 0), reverse=True)[:5]]
     used = [h.get("wiki") for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
-    for _ in range(3):
+    taken = {str(u).strip().lower() for u in used}
+    for _ in range(6):
         wiki = gemini(f'Pick one topic about {NICHE}. Not any of: {used}. Similar appeal to: {best}. Return JSON {{"wiki": "exact English Wikipedia article title"}}')["wiki"]
+        if wiki.strip().lower() in taken: continue
         source = wikipedia(wiki)
         if len(source) > 6000: break
     else: sys.exit("no good source article")
     L = LANGS[CHANNEL]
     s = gemini(f"""Write an 8 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
 Storytelling: tense opening hook, background, build-up, the incident, aftermath, closing line. No gore.
-Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "thumb_text": "2-4 punchy words in Latin script",
+Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "thumb_text": "2-4 curiosity-building words in Latin script, true to the story", "thumb_prompt": "English image prompt for the thumbnail: one striking subject in close-up, strong emotion or danger, high contrast, empty space on one side, no text, no gore",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
-"clip": "for about every third scene, 1-2 English words for generic atmosphere stock footage (ocean storm, desert, fire, old clock), else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+"images": ["3 different detailed English prompts for AI illustrations of this scene: subject, place, era, clothing, camera angle; no text in image, no gore"], "clip": "for about every third scene, 1-2 English words for generic atmosphere stock footage (ocean storm, desert, fire, old clock), else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 30 to 36 scenes, about 1100 words of narration in total.
 SOURCE:
 {source[:40000]}""")
@@ -220,12 +241,13 @@ def render(script, total, theme):
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 1920, "height": 1080})
         page.goto(Path("template.html").resolve().as_uri())
-        page.evaluate("a => window.load(a[0], a[1])", [[{k: v for k, v in s.items() if k != "frames"} for s in scenes], theme])
+        page.evaluate("a => window.load(a[0], a[1])", [[{k: v for k, v in s.items() if k not in ("frames", "shots")} for s in scenes], theme])
         def draw(t):
             page.evaluate("t => window.seek(t)", t)
             s = next((s for s in scenes if t < s["end"]), scenes[-1])
-            if s.get("frames"):
-                page.evaluate("u => window.clip(u)", s["frames"][min(int(max(t - s["start"], 0) * 12), len(s["frames"]) - 1)])
+            l, d = max(t - s["start"], 0), s["end"] - s["start"]
+            seq, k = (s["frames"], int(l * 12)) if s.get("frames") else (s.get("shots"), int(l / d * len(s.get("shots") or [1])))
+            if seq: page.evaluate("u => window.clip(u)", seq[min(k, len(seq) - 1)])
         cdp = page.context.new_cdp_session(page)
         grab = lambda: base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])
         t0 = time.time()
@@ -245,6 +267,7 @@ def render(script, total, theme):
         page = b.new_page(viewport={"width": 1280, "height": 720})
         page.goto(Path("template.html").resolve().as_uri())
         pic = next((s["image"] for s in sorted(scenes, key=lambda x: "frames" in x) if s.get("image")), "")
+        pic = script.get("thumb_image") or pic
         page.evaluate("a => window.thumb(a[0], a[1], a[2])", [script.get("thumb_text") or script["title"][:30], pic, theme])
         page.screenshot(path=str(OUT/"thumb.jpg"), type="jpeg", quality=88)
         b.close()
@@ -252,7 +275,7 @@ def render(script, total, theme):
 def upload(s):
     from googleapiclient.http import MediaFileUpload
     body = {"snippet": {"title": s["title"][:100], "description": s["description"][:4900].replace("<", "").replace(">", ""), "tags": s["tags"][:10], "categoryId": "27"},
-            "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
+            "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
     now = datetime.datetime.now(datetime.timezone.utc)
     when = now.replace(hour=PUBLISH_UTC[CHANNEL], minute=0, second=0, microsecond=0)
     if datetime.timedelta(minutes=10) < when - now:
@@ -268,9 +291,12 @@ if __name__ == "__main__":
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
     script = write_script(hist)
-    credits = add_pictures(script["scenes"])
+    theme = len(hist) + (3 if CHANNEL == "hi" else 0)
+    if os.getenv("UPLOAD", "true") != "true": theme = random.randrange(24)
+    ai = ai_images(script["scenes"], theme, script)
+    credits = [] if ai else add_pictures(script["scenes"])
+    if ai: script["description"] = "Illustrations are AI-generated.\n\n" + script["description"]
     if credits: script["description"] = (script["description"] + "\n\nPictures (cropped):\n" + "\n".join(credits))[:4900].replace("<", "").replace(">", "")
-    theme = sum(len(json.loads(f.read_text())) for f in Path(".").glob("history_*.json")) if HIST.exists() or os.getenv("UPLOAD", "true") == "true" else random.randrange(30)
     total = make_audio(script["scenes"])
     used = add_clips(script["scenes"])
     if any("frames" in s for s in script["scenes"]): script["description"] = "Illustrative footage: Pixabay (pixabay.com)\n\n" + script["description"]

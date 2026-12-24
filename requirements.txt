@@ -1,3 +1,4 @@
+modal
 requests
 edge-tts
 playwright
