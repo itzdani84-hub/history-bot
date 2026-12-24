@@ -117,13 +117,36 @@ def update_stats(hist):
     except Exception as e: print("stats skipped:", e)
 
 def gemini(prompt):
-    for attempt in range(4):
-        r = requests.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
-            headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-            json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=300)
-        if r.ok: return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-        print(r.status_code, r.text[:300]); time.sleep(30 * (attempt + 1))
-    sys.exit("Gemini failed")
+    models = [
+        "gemini-flash-latest",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-helium",
+    ]
+    for model in models:
+        for attempt in range(5):
+            try:
+                r = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                    json={
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"responseMimeType": "application/json"}
+                    },
+                    timeout=300
+                )
+                if r.ok:
+                    return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+                print(f"{model} → {r.status_code}", r.text[:250])
+                if r.status_code == 503:
+                    time.sleep(45 * (attempt + 1))
+                else:
+                    time.sleep(20 * (attempt + 1))
+            except Exception as e:
+                print(f"{model} exception:", type(e).__name__, e)
+                time.sleep(15)
+    sys.exit("Gemini failed on all models")
 
 def gemini(prompt):
     for attempt in range(4):
