@@ -4,3 +4,6 @@ edge-tts
 playwright
 google-api-python-client
 google-auth-oauthlib
+pillow
+numpy
+faster-whisper
