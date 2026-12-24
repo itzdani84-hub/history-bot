@@ -2,8 +2,9 @@ import array, math, wave, asyncio, base64, json, os, random, re, subprocess, sys
 from pathlib import Path
 import requests
 
-NICHE = "real incidents from history, told as gripping true stories"
 import datetime
+import captions, seo, thumb, topics
+from common import gemini, youtube, today
 CHANNEL = os.getenv("CHANNEL") or ("en" if datetime.date.today().toordinal() % 2 else "hi")
 LANGS = {
     "en": {"voice": "en-US-AndrewMultilingualNeural", "rate": "-4%", "pitch": "-3Hz", "gemini": "Charon", "style": "deep, gripping documentary narrator", "say": "1-2 short sentences of spoken English", "caption": "exactly the same text as say"},
@@ -23,13 +24,6 @@ if PREVIEW: os.environ["UPLOAD"] = "false"
 
 def sh(*a): return subprocess.run(a, check=True, capture_output=True, text=True).stdout
 def duration(p): return float(sh("ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(p)))
-
-def youtube():
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
-    c = Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
-        client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
-    return build("youtube", "v3", credentials=c)
 
 def add_pictures(scenes):
     ua = {"User-Agent": "reel-bot/1.0 (personal video project)"}
@@ -66,8 +60,9 @@ def add_clips(scenes):
     if not key: return used
     recent, found = set(used[-NO_REPEAT:]), {}
     for i, s in enumerate(scenes):
+        if i < 3 or s.get("shots"): continue   # never replace the hook or a matching illustration
         q = (s.get("clip") or "").strip().lower()
-        if q not in ("ocean waves", "storm clouds", "campfire", "fog", "desert dunes", "forest", "mountains", "rain", "night sky"): continue  # nothing man-made or modern
+        if q not in ("ocean waves", "storm clouds", "campfire", "rain", "night sky"): continue  # nothing man-made or modern
         try:
             if q not in found:
                 r = requests.get("https://pixabay.com/api/videos/", params={"key": key, "q": q, "per_page": 100, "safesearch": "true", "video_type": "film"}, timeout=30)
@@ -87,11 +82,13 @@ def add_clips(scenes):
         print("clip", q, "->", "added" if "frames" in s else "kept picture")
     return used
 
-ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
+ART = ["cinematic photorealistic film still", "dramatic classical oil painting", "richly detailed graphic novel art"]
 
-def ai_images(scenes, theme, script):
-    jobs = [(i, f"{p}. {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
-    if script.get("thumb_prompt"): jobs.append((-1, script["thumb_prompt"] + ", vivid colors, dramatic lighting, no text, no watermark"))
+def ai_images(scenes, theme, script, news):
+    style = "editorial digital illustration, clearly drawn, not a photograph, no identifiable real people" if news else ART[theme % len(ART)]
+    era = script.get("era", "")
+    jobs = [(i, f"{style}. Period and setting: {era}. {p}. All clothing, vehicles, buildings and objects belong to that period. No text, no watermark")
+            for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
     try:
         import images
         with images.app.run():
@@ -99,7 +96,6 @@ def ai_images(scenes, theme, script):
         for n, ((i, _), data) in enumerate(zip(jobs, results)):
             if not isinstance(data, bytes): continue
             f = OUT/f"ai{n}.jpg"; f.write_bytes(data)
-            if i < 0: script["thumb_image"] = "data:image/jpeg;base64," + base64.b64encode(data).decode(); continue
             s = scenes[i]; s.setdefault("shots", []).append(f.resolve().as_uri())
             s.setdefault("image", "data:image/jpeg;base64," + base64.b64encode(data).decode())
         print("AI images:", sum(len(s.get("shots", [])) for s in scenes), "of", len(jobs))
@@ -116,85 +112,36 @@ def update_stats(hist):
             if h.get("id") in views: h["views"] = views[h["id"]]
     except Exception as e: print("stats skipped:", e)
 
-def gemini(prompt):
-    models = [
-        "gemini-flash-latest",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-helium",
-    ]
-    for model in models:
-        for attempt in range(5):
-            try:
-                r = requests.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"responseMimeType": "application/json"}
-                    },
-                    timeout=300
-                )
-                if r.ok:
-                    return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-                print(f"{model} → {r.status_code}", r.text[:250])
-                if r.status_code == 503:
-                    time.sleep(45 * (attempt + 1))
-                else:
-                    time.sleep(20 * (attempt + 1))
-            except Exception as e:
-                print(f"{model} exception:", type(e).__name__, e)
-                time.sleep(15)
-    sys.exit("Gemini failed on all models")
-
-def gemini(prompt):
-    for attempt in range(4):
-        r = requests.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
-            headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-            json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=300)
-        if r.ok: return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-        print(r.status_code, r.text[:300]); time.sleep(30 * (attempt + 1))
-    sys.exit("Gemini failed")
-
-def wikipedia(title):
-    r = requests.get("https://en.wikipedia.org/w/api.php", headers={"User-Agent": "reel-bot/1.0 (personal video project)"}, timeout=30,
-        params={"action": "query", "format": "json", "prop": "extracts", "explaintext": 1, "redirects": 1, "titles": title})
-    r.raise_for_status()
-    return next(iter(r.json()["query"]["pages"].values())).get("extract", "")
-
-CATEGORIES = ["shipwrecks and disasters at sea", "wars and daring military operations", "unsolved mysteries", "spies and espionage",
-    "ancient empires and their fall", "natural disasters", "great escapes and survival", "South Asian history", "exploration and expeditions",
-    "famous heists and deceptions", "inventions and accidents in science", "medieval rulers and rebellions"]
-
-def write_script(hist):
-    best = [h["title"] for h in sorted(hist, key=lambda h: h.get("views", 0), reverse=True)[:5]]
-    used = [h.get("wiki") for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
-    taken = {str(u).strip().lower() for u in used}
-    n = len(used) if os.getenv("UPLOAD", "true") == "true" else random.randrange(1000)
-    category = CATEGORIES[n % len(CATEGORIES)]
-    print("TOPIC CATEGORY:", category)
-    for _ in range(6):
-        wiki = gemini(f'Pick one topic about {NICHE}, in the category: {category}. Not any of: {used}. Similar appeal to: {best}. Return JSON {{"wiki": "exact English Wikipedia article title"}}')["wiki"]
-        if wiki.strip().lower() in taken: continue
-        source = wikipedia(wiki)
-        if len(source) > 6000: break
-    else: sys.exit("no good source article")
-    L = LANGS[CHANNEL]
-    s = gemini(f"""Write an 8 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
-Storytelling rules, all strictly truthful to the source:
-- Scene 1 is a cold open on the most shocking or mysterious moment, no greeting. Scene 2 poses the question that is only answered near the end. Then go back and tell it in order.
-- Short, vivid spoken sentences. Every 5-6 scenes end on a mini cliffhanger.
-- Halfway, one natural half sentence asking viewers to like. Last scene: ask viewers one opinion question for the comments, then to subscribe.
+def write_script(topic):
+    L, news = LANGS[CHANNEL], topic["type"] == "news"
+    wiki = topic["wiki"]
+    length = "28 to 36 scenes, about 650 words" if news else "45 to 55 scenes, about 1100 words"
+    rules = f"""This is a RECENT REAL INCIDENT. Today is {today()}. Say "as of" the date early. State only confirmed facts; never guess causes or blame,
+never invent dialogue or victims' thoughts, be respectful. If figures differ or may change, say so.
+Order: what happened, timeline, response, what is still unknown.""" if news else """Scene 1 is a cold open on the most shocking or mysterious moment, no greeting. Scene 2 poses the question answered only near the end.
+Then tell it in order. Every 5-6 scenes end on a mini cliffhanger."""
+    s = gemini(f"""Write a YouTube documentary story about "{wiki}" using ONLY facts in the sources below.
+Storytelling rules, all strictly truthful:
+{rules}
+- The first two sentences must make a viewer stay. Short, vivid spoken sentences.
+- Halfway, one natural half sentence asking viewers to like. Last scene: ask one opinion question for the comments, then to subscribe.
 No gore.
-Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "cast": "fixed visual description of the main people and place (age, face, clothing, era), under 40 words", "question": "the comment question", "thumb_text": "2-4 curiosity-building words in Latin script, true to the story", "thumb_prompt": "English image prompt for the thumbnail: one striking subject in close-up, strong emotion or danger, high contrast, empty space on one side, no text, no gore",
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
-"images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Show the main people only when the sentence is about them, and then repeat their cast description. Candid action, never posing for the camera. State the year; nothing modern; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
-45 to 55 scenes, about 1100 words of narration in total.
-SOURCE:
-{source[:40000]}""")
+Return JSON: {{"era": "year, place, and the typical clothing, vehicles and architecture of that time, under 30 words",
+"cast": "fixed visual description of the main people, under 40 words", "question": "the comment question",
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}, with the same number of words in the same order as say",
+"map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null",
+"fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks",
+"stat": "a full year or a number with its unit from this scene (like 1629 or 300 people), else empty",
+"chapter": "short chapter title if a new part starts here, else empty",
+"images": ["2 very different English prompts illustrating exactly what is said: vary wide view, action, object close-up, one person, crowd. Every prompt names the period clothing or objects. Show main people only when the sentence is about them, repeating their cast description. Candid action; no text, no gore"],
+"clip": "for about every fourth scene, one of: ocean waves, storm clouds, campfire, rain, night sky; else empty",
+"search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+{length} of narration.
+WIKIPEDIA:
+{topic['source'][:40000]}
+NEWS HEADLINES:
+{chr(10).join(topic['headlines'])}""")
     s["wiki"] = wiki
-    s["description"] += "\n\nSource: https://en.wikipedia.org/wiki/" + wiki.replace(" ", "_")
     return s
 
 def chunks(scenes):
@@ -240,20 +187,34 @@ def narrate(groups):
 
 def make_audio(scenes):
     groups = chunks(scenes); narrate(groups)
-    t, parts = 0.0, []
+    try:
+        from faster_whisper import WhisperModel
+        model = WhisperModel("small", device="cpu", compute_type="int8")
+    except Exception as e:
+        print("::warning::Whisper unavailable, caption timing is estimated:", e); model = None
+    t, parts, timed = 0.0, [], []
     for i, g in enumerate(groups):
         w = OUT/f"a{i}.wav"
         sh("ffmpeg","-y","-i",str(OUT/f"v{i}.wav"),"-af","apad=pad_dur=0.6","-ar","44100","-ac","2",str(w))
         d = duration(w)
-        log = subprocess.run(["ffmpeg","-i",str(w),"-af","silencedetect=noise=-35dB:d=0.25","-f","null","-"], capture_output=True, text=True).stderr
-        mids = [(float(x) + float(y)) / 2 for x, y in zip(re.findall(r"silence_start: ([\d.]+)", log), re.findall(r"silence_end: ([\d.]+)", log))]
-        total, done, last = sum(len(s["say"]) for s in g), 0, 0.0
-        for j, s in enumerate(g):
-            done += len(s["say"]); guess = d * done / total
-            near = [x for x in mids if abs(x - guess) < 4 and x > last + 1]
-            end = d if j == len(g) - 1 else min(near, key=lambda x: abs(x - guess)) if near else guess
-            s["start"], s["end"] = t + last, t + end; last = end
+        words = [x for s in g for x in s["say"].split()]
+        heard = []
+        if model:
+            try: heard = captions.transcribe(w, CHANNEL, model)
+            except Exception as e: print("transcribe failed:", e)
+        times, ratio = captions.align(words, heard, d)
+        print(f"caption alignment part {i}: {ratio:.0%} of words matched")
+        k = 0
+        for s in g:
+            n = len(s["say"].split())
+            s["_times"] = [t + x for x in times[k:k + n]]; k += n
+            timed.append(s)
         t += d; parts.append(f"file '{w.name}'")
+    for i, s in enumerate(timed):
+        s["start"] = 0.0 if i == 0 else max(s["_times"][0] - 0.12, timed[i-1]["start"] + 0.5)
+    for i, s in enumerate(timed):
+        s["end"] = timed[i+1]["start"] if i + 1 < len(timed) else t
+        s["phrases"] = captions.phrases(s["caption"], s.pop("_times"), s["end"])
     (OUT/"list.txt").write_text("\n".join(parts))
     sh("ffmpeg","-y","-f","concat","-safe","0","-i",str(OUT/"list.txt"),str(OUT/"voice.wav"))
     mix(scenes, t)
@@ -297,7 +258,7 @@ def render(script, total, theme):
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 1920, "height": 1080})
         page.goto(Path("template.html").resolve().as_uri())
-        page.evaluate("a => window.load(a[0], a[1])", [[{k: v for k, v in s.items() if k not in ("frames", "shots")} for s in scenes], theme])
+        page.evaluate("a => window.load(a[0], a[1], a[2])", [[{k: v for k, v in s.items() if k not in ("frames", "shots")} for s in scenes], theme, script["badge"]])
         def draw(t):
             page.evaluate("t => window.seek(t)", t)
             s = next((s for s in scenes if t < s["end"]), scenes[-1])
@@ -322,44 +283,54 @@ def render(script, total, theme):
             ff.stdin.write(grab())
         ff.stdin.close()
         if ff.wait(): sys.exit("ffmpeg failed")
-        page = b.new_page(viewport={"width": 1280, "height": 720})
-        page.goto(Path("template.html").resolve().as_uri())
-        pic = next((s["image"] for s in sorted(scenes, key=lambda x: "frames" in x) if s.get("image")), "")
-        pic = script.get("thumb_image") or pic
-        page.evaluate("a => window.thumb(a[0], a[1], a[2])", [script.get("thumb_text") or script["title"][:30], pic, theme])
-        page.screenshot(path=str(OUT/"thumb.jpg"), type="jpeg", quality=88)
         b.close()
 
-def upload(s):
+def upload(s, picture, news):
     from googleapiclient.http import MediaFileUpload
-    body = {"snippet": {"title": s["title"][:100], "description": s["description"][:4900].replace("<", "").replace(">", ""), "tags": s["tags"][:10], "categoryId": "27"},
+    body = {"snippet": {"title": s["title"], "description": s["description"], "tags": s["tags"], "categoryId": "25" if news else "27",
+                        "defaultLanguage": CHANNEL, "defaultAudioLanguage": CHANNEL},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
     now = datetime.datetime.now(datetime.timezone.utc)
     when = now.replace(hour=PUBLISH_UTC[CHANNEL], minute=0, second=0, microsecond=0)
-    if datetime.timedelta(minutes=10) < when - now:
+    if not news and datetime.timedelta(minutes=10) < when - now:     # news goes out immediately
         body["status"].update(privacyStatus="private", publishAt=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
     yt = youtube()
     vid = yt.videos().insert(part="snippet,status", body=body,
         media_body=MediaFileUpload(str(OUT/"reel.mp4"), resumable=True)).execute()["id"]
-    try: yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(OUT/"thumb.jpg"))).execute()
-    except Exception as e: print("thumbnail skipped:", e)
+    if not picture: print("::warning::No thumbnail was generated"); return vid
+    for attempt in range(4):
+        try:
+            yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(picture), mimetype="image/jpeg")).execute()
+            print("thumbnail uploaded"); break
+        except Exception as e:
+            print(f"::warning::Thumbnail upload failed for {vid}: {e}")
+            if "403" in str(e):
+                print("::warning::Verify the channel's phone number at https://www.youtube.com/verify , then upload out/thumb.jpg by hand"); break
+            time.sleep(20 * (attempt + 1))
     return vid
 
 if __name__ == "__main__":
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
-    script = write_script(hist)
+    everything = [h for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
+    topic = topics.pick(everything, hist, os.getenv("TOPIC", "").strip())
+    news = topic["type"] == "news"
+    print("TOPIC:", topic["type"], "-", topic["wiki"])
+    script = write_script(topic)
+    meta = seo.plan(topic, script, CHANNEL)
+    script.update(title=meta["title"], tags=meta["tags"], description=meta["description"],
+                  badge=f"AI illustrations • as of {today():%d %b %Y}" if news else "AI illustrations")
+    (OUT/"seo.json").write_text(json.dumps({**meta, "topic": topic["wiki"], "type": topic["type"]}, ensure_ascii=False, indent=1))
     if PREVIEW: script["scenes"] = script["scenes"][:5]
     theme = len(hist) + (3 if CHANNEL == "hi" else 0)
     if os.getenv("UPLOAD", "true") != "true": theme = random.randrange(24)
     STYLE = theme % 6
-    ai = ai_images(script["scenes"], theme, script)
+    ai = ai_images(script["scenes"], theme, script, news)
     credits = [] if ai else add_pictures(script["scenes"])
-    if ai: script["description"] = "Illustrations are AI-generated.\n\n" + script["description"]
-    if credits: script["description"] = (script["description"] + "\n\nPictures (cropped):\n" + "\n".join(credits))[:4900].replace("<", "").replace(">", "")
+    if not ai: script["badge"] = ""
+    picture = thumb.make(meta, news, OUT)
     total = make_audio(script["scenes"])
-    used = add_clips(script["scenes"])
-    if any("frames" in s for s in script["scenes"]): script["description"] = "Illustrative footage: Pixabay (pixabay.com)\n\n" + script["description"]
+    used = add_clips(script["scenes"]) if not news else (json.loads(USED.read_text()) if USED.exists() else [])
     sc = script["scenes"]
     sc[len(sc) // 2]["cta"] = "like"; sc[-1]["cta"] = "end"
     if any(s.get("map") for s in sc):
@@ -372,11 +343,16 @@ if __name__ == "__main__":
     marks = [(0, "The story begins")]
     for s in sc:
         if s.get("chapter") and s["start"] - marks[-1][0] >= 15: marks.append((s["start"], s["chapter"]))
-    extra = script.get("question", "")
-    if len(marks) >= 3: extra += "\n\n" + "\n".join(f"{int(t)//60}:{int(t)%60:02d} {c}" for t, c in marks)
-    script["description"] = extra + "\n\n" + script["description"]
+    blocks = [script["description"], script.get("question", "")]
+    if len(marks) >= 3: blocks.append("\n".join(f"{int(t)//60}:{int(t)%60:02d} {c}" for t, c in marks))
+    blocks.append("Source: https://en.wikipedia.org/wiki/" + script["wiki"].replace(" ", "_"))
+    if ai: blocks.append("Illustrations are AI-generated.")
+    if any("frames" in s for s in sc): blocks.append("Illustrative footage: Pixabay (pixabay.com)")
+    if credits: blocks.append("Pictures (cropped):\n" + "\n".join(credits))
+    blocks.append(meta["hashtags"])
+    script["description"] = "\n\n".join(b for b in blocks if b).replace("<", "").replace(">", "")[:4900]
     render(script, total, theme)
     if os.getenv("UPLOAD", "true") == "true":
-        hist.append({"title": script["title"], "wiki": script["wiki"], "id": upload(script)})
+        hist.append({"title": script["title"], "wiki": script["wiki"], "id": upload(script, picture, news), "type": topic["type"], "date": str(today())})
         USED.write_text(json.dumps(used[-3000:]))
     HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
