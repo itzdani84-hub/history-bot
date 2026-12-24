@@ -90,7 +90,7 @@ def add_clips(scenes):
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
 def ai_images(scenes, theme, script):
-    jobs = [(i, f"{p}, {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:3]]
+    jobs = [(i, f"{p}. Keep consistent: {script.get('cast', '')}. {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:3]]
     if script.get("thumb_prompt"): jobs.append((-1, script["thumb_prompt"] + ", vivid colors, dramatic lighting, no text, no watermark"))
     try:
         import images
@@ -159,9 +159,13 @@ def write_script(hist):
     else: sys.exit("no good source article")
     L = LANGS[CHANNEL]
     s = gemini(f"""Write an 8 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below.
-Storytelling: tense opening hook, background, build-up, the incident, aftermath, closing line. No gore.
-Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "thumb_text": "2-4 curiosity-building words in Latin script, true to the story", "thumb_prompt": "English image prompt for the thumbnail: one striking subject in close-up, strong emotion or danger, high contrast, empty space on one side, no text, no gore",
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "fx": "one word matching the mood and place of this scene: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
+Storytelling rules, all strictly truthful to the source:
+- Scene 1 is a cold open on the most shocking or mysterious moment, no greeting. Scene 2 poses the question that is only answered near the end. Then go back and tell it in order.
+- Short, vivid spoken sentences. Every 5-6 scenes end on a mini cliffhanger.
+- Halfway, one natural half sentence asking viewers to like. Last scene: ask viewers one opinion question for the comments, then to subscribe.
+No gore.
+Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "cast": "fixed visual description of the main people and place (age, face, clothing, era), under 40 words", "question": "the comment question", "thumb_text": "2-4 curiosity-building words in Latin script, true to the story", "thumb_prompt": "English image prompt for the thumbnail: one striking subject in close-up, strong emotion or danger, high contrast, empty space on one side, no text, no gore",
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
 "images": ["3 different detailed English prompts for AI illustrations of this scene: subject, place, era, clothing, camera angle; no text in image, no gore"], "clip": "for about every third scene, 1-2 English words for generic atmosphere stock footage (ocean storm, desert, fire, old clock), else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 30 to 36 scenes, about 1100 words of narration in total.
 SOURCE:
@@ -331,6 +335,21 @@ if __name__ == "__main__":
     total = make_audio(script["scenes"])
     used = add_clips(script["scenes"])
     if any("frames" in s for s in script["scenes"]): script["description"] = "Illustrative footage: Pixabay (pixabay.com)\n\n" + script["description"]
+    sc = script["scenes"]
+    sc[len(sc) // 2]["cta"] = "like"; sc[-1]["cta"] = "end"
+    if any(s.get("map") for s in sc):
+        try:
+            world = requests.get("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson", timeout=60).json()
+            rings = [r for f in world["features"] for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for r in poly[:1]]
+            for s in sc:
+                if isinstance(s.get("map"), dict): s["world"] = rings
+        except Exception as e: print("map skipped:", e)
+    marks = [(0, "The story begins")]
+    for s in sc:
+        if s.get("chapter") and s["start"] - marks[-1][0] >= 15: marks.append((s["start"], s["chapter"]))
+    extra = script.get("question", "")
+    if len(marks) >= 3: extra += "\n\n" + "\n".join(f"{int(t)//60}:{int(t)%60:02d} {c}" for t, c in marks)
+    script["description"] = extra + "\n\n" + script["description"]
     render(script, total, theme)
     if os.getenv("UPLOAD", "true") == "true":
         hist.append({"title": script["title"], "topic": script["topic"], "id": upload(script)})
