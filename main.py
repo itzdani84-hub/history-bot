@@ -6,8 +6,8 @@ NICHE = "real incidents from history, told as gripping true stories"
 import datetime
 CHANNEL = os.getenv("CHANNEL") or ("en" if datetime.date.today().toordinal() % 2 else "hi")
 LANGS = {
-    "en": {"voice": "en-US-AndrewMultilingualNeural", "rate": "-4%", "pitch": "-3Hz", "gemini": "Charon", "style": "deep, gripping documentary narrator", "say": "2-3 sentences of spoken English", "caption": "exactly the same text as say"},
-    "hi": {"voice": "hi-IN-MadhurNeural", "rate": "-2%", "pitch": "-4Hz", "gemini": "Algieba", "style": "warm, suspenseful Hindi storyteller", "say": "2-3 sentences of spoken Hindi in Devanagari", "caption": "the same words written in Roman Hinglish"},
+    "en": {"voice": "en-US-AndrewMultilingualNeural", "rate": "-4%", "pitch": "-3Hz", "gemini": "Charon", "style": "deep, gripping documentary narrator", "say": "1-2 short sentences of spoken English", "caption": "exactly the same text as say"},
+    "hi": {"voice": "hi-IN-MadhurNeural", "rate": "-2%", "pitch": "-4Hz", "gemini": "Algieba", "style": "warm, suspenseful Hindi storyteller", "say": "1-2 short sentences of spoken Hindi in Devanagari", "caption": "the same words written in Roman Hinglish"},
 }
 VOICE = LANGS[CHANNEL]["voice"]
 RENDER_MINUTES = 9
@@ -66,8 +66,8 @@ def add_clips(scenes):
     if not key: return used
     recent, found = set(used[-NO_REPEAT:]), {}
     for i, s in enumerate(scenes):
-        q = (s.get("clip") or "").strip()[:100]
-        if not q: continue
+        q = (s.get("clip") or "").strip().lower()
+        if q not in ("ocean waves", "storm clouds", "campfire", "fog", "desert dunes", "forest", "mountains", "rain", "night sky"): continue  # nothing man-made or modern
         try:
             if q not in found:
                 r = requests.get("https://pixabay.com/api/videos/", params={"key": key, "q": q, "per_page": 100, "safesearch": "true", "video_type": "film"}, timeout=30)
@@ -78,7 +78,7 @@ def add_clips(scenes):
             hit = random.choice(fresh[:25])
             src, d = OUT/f"clip{i}.mp4", OUT/f"clip{i}"; d.mkdir(exist_ok=True)
             data = requests.get(hit["videos"]["medium"]["url"], timeout=120); data.raise_for_status(); src.write_bytes(data.content)
-            sh("ffmpeg","-y","-stream_loop","-1","-i",str(src),"-t",str(s["end"] - s["start"] + 0.2),"-an",
+            sh("ffmpeg","-y","-stream_loop","-1","-i",str(src),"-t",str(min(4.0, s["end"] - s["start"])),"-an",
                "-vf","fps=12,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720","-q:v","4",str(d/"%05d.jpg"))
             s["frames"] = [f.resolve().as_uri() for f in sorted(d.glob("*.jpg"))]
             s["image"] = "data:image/jpeg;base64," + base64.b64encode((d/"00001.jpg").read_bytes()).decode()
@@ -90,7 +90,7 @@ def add_clips(scenes):
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
 def ai_images(scenes, theme, script):
-    jobs = [(i, f"{p}. Keep consistent: {script.get('cast', '')}. {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:3]]
+    jobs = [(i, f"{p}. {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
     if script.get("thumb_prompt"): jobs.append((-1, script["thumb_prompt"] + ", vivid colors, dramatic lighting, no text, no watermark"))
     try:
         import images
@@ -166,8 +166,8 @@ Storytelling rules, all strictly truthful to the source:
 No gore.
 Return JSON: {{"title": "under 80 chars", "description": "...", "tags": ["..."], "cast": "fixed visual description of the main people and place (age, face, clothing, era), under 40 words", "question": "the comment question", "thumb_text": "2-4 curiosity-building words in Latin script, true to the story", "thumb_prompt": "English image prompt for the thumbnail: one striking subject in close-up, strong emotion or danger, high contrast, empty space on one side, no text, no gore",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
-"images": ["3 different detailed English prompts for AI illustrations of this scene: subject, place, era, clothing, camera angle; no text in image, no gore"], "clip": "for about every third scene, 1-2 English words for generic atmosphere stock footage (ocean storm, desert, fire, old clock), else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
-30 to 36 scenes, about 1100 words of narration in total.
+"images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Show the main people only when the sentence is about them, and then repeat their cast description. Candid action, never posing for the camera. State the year; nothing modern; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+45 to 55 scenes, about 1100 words of narration in total.
 SOURCE:
 {source[:40000]}""")
     s["wiki"] = wiki
@@ -279,7 +279,9 @@ def render(script, total, theme):
             page.evaluate("t => window.seek(t)", t)
             s = next((s for s in scenes if t < s["end"]), scenes[-1])
             l, d = max(t - s["start"], 0), s["end"] - s["start"]
-            seq, k = (s["frames"], int(l * 12)) if s.get("frames") else (s.get("shots"), int(l / d * len(s.get("shots") or [1])))
+            fr, sh_ = s.get("frames"), s.get("shots")
+            if fr and (l < len(fr) / 12 or not sh_): seq, k = fr, int(l * 12)
+            else: seq, k = sh_, int(l / d * len(sh_ or [1]))
             if seq: page.evaluate("u => window.clip(u)", seq[min(k, len(seq) - 1)])
         cdp = page.context.new_cdp_session(page)
         grab = lambda: base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])

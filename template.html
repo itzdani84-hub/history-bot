@@ -22,7 +22,7 @@ div,img,canvas{position:absolute;box-sizing:border-box}
 .s3 #shade{background:linear-gradient(#000 0 100px,transparent 100px 960px,#000 960px)}.s3 #head{top:130px;background:none;color:var(--a);border-left:8px solid var(--a)}.s3 #cap{bottom:110px}
 .s4 #img{filter:saturate(1.4) contrast(1.1)}.s4 #head{transform-origin:left;border:6px solid #000;box-shadow:12px 12px 0 #000}
 .s5 #cap .on{background:none;color:var(--a);text-shadow:0 0 30px var(--a)}.s5 #head{background:#000a;color:var(--a);border:3px solid var(--a)}
-#map{display:none;inset:0}#cta{right:60px;top:380px;padding:26px 44px;border-radius:20px;background:#e50914;font-size:52px;display:none}
+#cap .on{-webkit-text-stroke:0;text-shadow:none!important}#map{display:none;inset:0}#cta{right:60px;top:380px;padding:26px 44px;border-radius:20px;background:#e50914;font-size:52px;display:none}
 #cta.end{right:460px;width:1000px;top:330px;font-size:86px;border:8px solid #fff}
 </style>
 <img id="bg"><div id="frame"><img id="img"></div><div id="card"></div><div id="grade" class="full"></div><div id="shade" class="full"></div><canvas id="fx" width="480" height="270"></canvas>
@@ -72,8 +72,8 @@ window.seek=t=>{
  const big=s.chapter&&l<2.2;$('chap').style.opacity=big?cl(l*3)*cl((2.2-l)*3):0;$('chap').style.transform=`scale(${.9+l*.05})`;
  $('stat').style.transform=`scale(${ease((l-.7)/.4)})`;
  if(s.fx)particles(t,s.fx);else $('fx').getContext('2d').clearRect(0,0,480,270);
- const mp=s.world&&s.map&&l<Math.min(d,5);$('map').style.display=mp?'block':'none';if(mp)drawMap(s.map,s.world,l,0);
- const c=$('cta'),end=s.cta=='end',show=s.cta&&(end?l>d-4:l>1&&l<5);c.style.display=show?'block':'none';c.className=end?'end':'';
+ const mp=s.world&&s.map&&l<Math.min(d,5);$('map').style.display=mp?'block':'none';if(mp){drawMap(s.map,s.world,l,0);$('chap').style.opacity=0;$('stat').style.transform='scale(0)'}
+ const c=$('cta'),end=s.cta=='end',show=!mp&&s.cta&&(end?l>d-4:l>1&&l<5);c.style.display=show?'block':'none';c.className=end?'end':'';
  if(show){c.textContent=end?'👍 LIKE  •  🔔 SUBSCRIBE':'👍 LIKE & SUBSCRIBE';c.style.transform=`scale(${1+.05*Math.sin(t*7)})`}$('bar').style.width=(t/S[S.length-1].end*100)+'%'};
 let shot='';window.clip=async u=>{if(u===shot&&$('img').src===u)return;shot=u;$('img').src=u;await $('img').decode()};
 window.thumb=async(text,pic,k)=>{const c=THEMES[k%THEMES.length],box=$('th'),v=k%8;box.style.display='block';box.style.background=c[1];
