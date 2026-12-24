@@ -129,7 +129,7 @@ def update_stats(hist):
 
 GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 
-def _gen(body, models=GEMINI_MODELS, tries=3, timeout=300):
+def _gen(body, models=GEMINI_MODELS, tries=2, timeout=300):
     """Calls Gemini with model fallback. Returns the response text. Raises RuntimeError if everything fails."""
     last = ""
     for model in models:
@@ -141,16 +141,42 @@ def _gen(body, models=GEMINI_MODELS, tries=3, timeout=300):
                     parts = r.json()["candidates"][0]["content"]["parts"]
                     return "".join(p.get("text", "") for p in parts)
                 last = f"{model} {r.status_code} {r.text[:200]}"; print(last)
-                if r.status_code in (404, 400): break                       # this model name or request is not usable
-                time.sleep((45 if r.status_code == 503 else 20) * (attempt + 1))
+                if r.status_code in (404, 400, 429): break                  # unusable name, or this model's quota is used up: next model at once
+                if attempt < tries - 1: time.sleep(20 * (attempt + 1))        # 503 busy: short wait, then another model
             except Exception as e:
                 last = f"{model} {type(e).__name__}"; print("Gemini error:", last); time.sleep(15)
     raise RuntimeError("Gemini failed: " + last)
 
+def _backup_text(prompt):
+    """Free backup brains used only when every Gemini model failed. Needs a free key in GROQ_API_KEY and/or OPENROUTER_API_KEY. Returns JSON text."""
+    prompt = prompt[:26000] if len(prompt) > 26000 else prompt     # free plans accept fewer tokens per minute
+    tries = []
+    if os.getenv("GROQ_API_KEY"):
+        for m in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"):
+            tries.append(("https://api.groq.com/openai/v1/chat/completions", os.environ["GROQ_API_KEY"], m))
+    if os.getenv("OPENROUTER_API_KEY"):
+        for m in ("meta-llama/llama-3.3-70b-instruct:free", "openai/gpt-oss-120b:free", "openrouter/free"):
+            tries.append(("https://openrouter.ai/api/v1/chat/completions", os.environ["OPENROUTER_API_KEY"], m))
+    for url, key, model in tries:
+        try:
+            r = requests.post(url, headers={"Authorization": "Bearer " + key}, timeout=240,
+                              json={"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"}, "temperature": 0.7, "max_tokens": 9000})
+            if r.ok:
+                txt = r.json()["choices"][0]["message"]["content"]
+                if txt and txt.strip(): print("BACKUP BRAIN used:", model); return txt
+            print("backup", model, r.status_code, r.text[:120])
+        except Exception as e:
+            print("backup", model, type(e).__name__)
+    raise RuntimeError("no backup brain available")
+
 def gemini(prompt, images=None):
     """JSON answer. `images` = optional list of jpeg bytes shown to the model (vision)."""
     parts = [{"text": prompt}] + [{"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(i).decode()}} for i in (images or [])]
-    txt = _gen({"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json"}})
+    try:
+        txt = _gen({"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json"}})
+    except RuntimeError:
+        if images: raise                 # picture checks cannot use the text-only backups
+        txt = _backup_text(prompt)
     try: return json.loads(txt)
     except Exception:
         m = re.search(r"\{.*\}|\[.*\]", txt, re.S)
@@ -246,6 +272,9 @@ def narrate(groups):
         for i, g in enumerate(groups): gemini_tts(" <long pause> ".join(s["say"] for s in g), OUT/f"v{i}.wav")
         print("VOICE: Gemini")
     except Exception as e:
+        if CHANNEL == "hi":
+            # the Microsoft Hindi voice is never used: stop, tell the owner by Telegram, no video today
+            raise RuntimeError(f"Hindi voice (Gemini) unavailable, no video made today: {str(e)[:150]}")
         print("VOICE: backup Edge voice used because:", e)
         for i, g in enumerate(groups):
             asyncio.run(edge(" ".join(s["say"] for s in g), OUT/f"e{i}.mp3"))
@@ -351,6 +380,38 @@ def upload(s):
     set_thumbnail(yt, vid)
     return vid
 
+# ---------- Telegram: a message on EVERY run (success or failure) ----------
+def tg_send(text="", photo=None, video=None):
+    tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    if not tok or not chat: print("telegram: secrets not set, skipped"); return
+    base = f"https://api.telegram.org/bot{tok}/"
+    try:
+        if text: requests.post(base + "sendMessage", data={"chat_id": chat, "text": text[:4000], "disable_web_page_preview": True}, timeout=60)
+        if photo and Path(photo).exists():
+            requests.post(base + "sendPhoto", data={"chat_id": chat}, files={"photo": open(photo, "rb")}, timeout=120)
+        if video and Path(video).exists():
+            v = Path(video)
+            if v.stat().st_size > 48_000_000:      # Telegram bots accept up to 50 MB: make a lighter copy
+                dur = float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(v)).strip() or 60)
+                kb = int(44_000_000 * 8 / 1000 / max(dur, 1)) - 96
+                small = v.with_name("tg_small.mp4")
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-vf", "scale=-2:540", "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{max(kb, 200)}k",
+                                "-maxrate", f"{max(kb, 200)}k", "-bufsize", f"{max(kb, 200)*2}k", "-c:a", "aac", "-b:a", "96k", str(small)], check=True)
+                v = small
+            r = requests.post(base + "sendVideo", data={"chat_id": chat, "supports_streaming": "true"}, files={"video": open(v, "rb")}, timeout=600)
+            if not r.ok: print("telegram video:", r.status_code, r.text[:150])
+        print("telegram: sent")
+    except Exception as e:
+        print("telegram failed:", repr(e)[:150])
+
+
+def _crash_hook(et, ev, tb):
+    import traceback
+    sys.__excepthook__(et, ev, tb)
+    tg_send(f"❌ reel-bot ({CHANNEL}) FAILED\n{et.__name__}: {str(ev)[:600]}")
+sys.excepthook = _crash_hook
+
+
 if __name__ == "__main__":
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
@@ -385,3 +446,9 @@ if __name__ == "__main__":
                      "date": datetime.date.today().isoformat(), "id": upload(script)})
         USED.write_text(json.dumps(used[-3000:]))
     HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
+    up = os.getenv("UPLOAD", "true") == "true"
+    vid = hist[-1].get("id") if up and hist else None
+    msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"
+           f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min")
+    if vid: msg += f"\nhttps://youtu.be/{vid}"
+    tg_send(msg, photo=OUT / "thumb.jpg", video=OUT / "reel.mp4")

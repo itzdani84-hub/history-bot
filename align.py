@@ -10,7 +10,11 @@ def whisper_words(path, lang):
     try:
         from faster_whisper import WhisperModel
         if "m" not in _MODEL: _MODEL["m"] = WhisperModel("base", device="cpu", compute_type="int8")
-        segs, _ = _MODEL["m"].transcribe(str(path), language=lang, word_timestamps=True, vad_filter=False, beam_size=1, condition_on_previous_text=False)
+        import subprocess, numpy as np
+        # decode the audio ourselves (avoids the 'av' package, whose version caused: open() got an unexpected keyword 'metadata_errors')
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
+        audio = np.frombuffer(raw, dtype=np.float32)
+        segs, _ = _MODEL["m"].transcribe(audio, language=lang, word_timestamps=True, vad_filter=False, beam_size=1, condition_on_previous_text=False)
         out = [(w.word.strip(), float(w.start), float(w.end)) for s in segs for w in (s.words or []) if w.word.strip()]
         print(f"  speech recognition: {len(out)} words")
         return out

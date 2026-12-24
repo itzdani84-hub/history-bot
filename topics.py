@@ -94,15 +94,31 @@ def on_this_day(today=None, limit=30):
 
 
 def wiki_check(title):
-    """Returns (canonical_title, plain_text) or None if the article does not exist."""
-    try:
-        r = _get("https://en.wikipedia.org/w/api.php", params={"action": "query", "format": "json", "prop": "extracts", "explaintext": 1,
-                                                              "redirects": 1, "titles": title}).json()
-        page = next(iter(r["query"]["pages"].values()))
-        if "missing" in page: return None
-        return page["title"], page.get("extract", "")
-    except Exception:
-        return None
+    """Returns (canonical_title, plain_text) or None if the article does not exist.
+    Wikipedia sometimes refuses a burst of requests (429), so a failed call is retried with longer waits, not treated as 'missing'."""
+    import time
+    for i in range(5):
+        try:
+            r = requests.get("https://en.wikipedia.org/w/api.php", headers=UA, timeout=40,
+                             params={"action": "query", "format": "json", "prop": "extracts", "explaintext": 1, "redirects": 1, "titles": title})
+            if r.status_code in (429, 503): raise RuntimeError(f"busy {r.status_code}")
+            r.raise_for_status()
+            page = next(iter(r.json()["query"]["pages"].values()))
+            if "missing" in page or "invalid" in page: return None
+            return page["title"], page.get("extract", "")
+        except Exception as e:
+            print(f"    wikipedia retry {i+1} for {title}: {type(e).__name__}")
+            time.sleep(3 * (i + 1))
+    return None
+
+
+SENSITIVE = re.compile(r"jonben|killing of|murder of|\brape\b|sexual|child abuse|abuse|suicide|school shooting|mass shooting|massacre|serial killer|"
+                       r"genocide|holocaust|terror(ist)? attack|9/11|september 11|\bisis\b|beheading|pedophil|molest|assassination of a child", re.I)
+
+
+def is_sensitive(title, text=""):
+    """Videos about child victims, sexual crime, suicide or mass-killing are demonetised or removed by YouTube: never pick them."""
+    return bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
 
 
 def yearly_views(title, today=None):
@@ -156,9 +172,13 @@ Score 1-10: "score" = how gripping and shareable as an 8 minute story, "urgency"
 Return JSON: {{"candidates": [{{"wiki": "exact English Wikipedia title", "kind": "news|anniversary|evergreen", "score": 1-10, "urgency": 1-10, "why": "one short sentence"}}]}}"""
 
 
+_HOT = {"trending": [], "news": []}
+
+
 def collect(gemini, gemini_search, category, used_text, best):
     cands = []
     trending, news, anniv = trending_pages(), news_headlines(), on_this_day()
+    _HOT["trending"], _HOT["news"] = trending, news
     print(f"CANDIDATE SOURCES: {len(trending)} trending pages, {len(news)} headlines, {len(anniv)} anniversaries")
     # 1) web research for proven viral stories (needs Google Search grounding, may fail: that is fine)
     try:
@@ -200,9 +220,16 @@ def choose(gemini, gemini_search, hist, taken_all, n):
     for c in cands:
         if not isinstance(c, dict) or not c.get("wiki"): continue
         kind = c.get("kind", "evergreen")
+        import time; time.sleep(0.6)
         got = wiki_check(c["wiki"])
         if not got: print("  skip (no article):", c["wiki"]); continue
         title, text = got
+        if is_sensitive(title, text): print("  skip (sensitive topic):", title); continue
+        if kind == "news":
+            # Gemini often calls old stories 'news'. Real news = the article is in this week's most-read list or a headline names it.
+            key = re.sub(r"\s*\(.*?\)", "", title).lower().strip()
+            hot = any(key == re.sub(r"\s*\(.*?\)", "", str(t)).lower().strip() for t in _HOT["trending"]) or any(key and key in str(h).lower() for h in _HOT["news"])
+            if not hot: print("  not really news, treated as evergreen:", title); kind = "evergreen"
         low = title.strip().lower()
         if low in seen: continue
         seen.add(low)
