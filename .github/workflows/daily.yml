@@ -8,11 +8,12 @@ on:
       preview: {description: "Short preview only, no upload", type: boolean, default: false}
       upload: {description: "Upload to YouTube? (true/false)", default: "false"}
       channel: {description: "en or hi", default: "en"}
+      story: {description: "auto, or legend for an invented story", default: "auto"}
 permissions: {contents: write}
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,12 +33,17 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          VIDEO_WORDS: ${{ vars.VIDEO_WORDS }}
+          CAPTIONS: ${{ vars.CAPTIONS }}
+          STORY: ${{ github.event.inputs.story }}
           PREVIEW: ${{ github.event.inputs.preview }}
           CHANNEL: ${{ github.event.inputs.channel || (github.event.schedule == '47 9 * * *' && 'hi' || 'en') }}
           UPLOAD: ${{ github.event.inputs.upload || 'true' }}
       - uses: actions/upload-artifact@v4
-        with: {name: reel, path: "out/reel.mp4\nout/thumb.jpg"}
-      - run: |
+        if: always()        # keep the video even when the upload fails
+        with: {name: reel, path: "out/reel.mp4\nout/thumb.jpg\nout/short?.mp4", if-no-files-found: ignore}
+      - if: always()
+        run: |
           if ls history_*.json; then
             git config user.name bot && git config user.email bot@users.noreply.github.com
             git add history_*.json && (git add used_clips.json 2>/dev/null || true) && (git diff --cached --quiet || (git commit -m history && git pull --rebase && git push))
