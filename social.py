@@ -29,7 +29,17 @@ def when(at):
     return None
 
 
-def facebook_video(page, token, path, title, description, at):
+def cover(token, video_id, thumb):
+    """Sets the picture on a Facebook video. The video is already up, so a refusal is only printed."""
+    if not thumb or not Path(thumb).exists(): return
+    try:
+        with open(thumb, "rb") as f:
+            check(requests.post(f"{GRAPH}/{video_id}/thumbnails", data={"access_token": token, "is_preferred": "true"},
+                                files={"source": ("thumb.jpg", f, "image/jpeg")}, timeout=120))
+    except Exception as e: print("Facebook thumbnail not set:", str(e)[:200])
+
+
+def facebook_video(page, token, path, title, description, at, thumb=None):
     """The long video, sent in pieces to the Page's videos."""
     url = f"{VIDEO}/{page}/videos"
     s = check(requests.post(url, data={"access_token": token, "upload_phase": "start", "file_size": Path(path).stat().st_size}, timeout=60))
@@ -49,10 +59,11 @@ def facebook_video(page, token, path, title, description, at):
     data = {"access_token": token, "upload_phase": "finish", "upload_session_id": s["upload_session_id"], "title": title[:250], "description": description[:4900]}
     if when(at): data.update(published="false", scheduled_publish_time=when(at))
     check(requests.post(url, data=data, timeout=300))
+    cover(token, s["video_id"], thumb)
     return s["video_id"]
 
 
-def facebook_reel(page, token, path, title, description, at):
+def facebook_reel(page, token, path, title, description, at, thumb=None):
     s = check(requests.post(f"{GRAPH}/{page}/video_reels", data={"upload_phase": "start", "access_token": token}, timeout=60))
     with open(path, "rb") as f:
         check(requests.post(s["upload_url"], data=f, timeout=900, headers={
@@ -61,6 +72,7 @@ def facebook_reel(page, token, path, title, description, at):
     check(requests.post(f"{GRAPH}/{page}/video_reels", timeout=60, data={
         "upload_phase": "finish", "video_id": s["video_id"], "title": title[:250], "description": description,
         "is_ai_generated": "true", "access_token": token, **state}))
+    cover(token, s["video_id"], thumb)
     return s["video_id"]
 
 
@@ -76,9 +88,9 @@ def share(channel, long_path, title, description, shorts, times, long_time):
         print(lines[-1])
 
     if page and token:
-        attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, description, long_time))
+        attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, description, long_time, Path(long_path).with_name("thumb.jpg")))
         for n, (m, at) in enumerate(zip(shorts, times), 1):
-            attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"], at))
+            attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"], at, m.get("thumb")))
     if ig and token and shorts:
         QUEUE.mkdir(exist_ok=True)
         run = os.getenv("GITHUB_RUN_ID", "local")

@@ -119,6 +119,38 @@ def compose(clean_bytes, main, sub="", accent=(255, 214, 0), box=None):
     return im
 
 
+def compose_short(pic_bytes, text, label=""):
+    """A tall 1080x1920 cover for a Short: the scene's own picture with a few big words drawn by code."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageOps
+    im = ImageOps.fit(Image.open(io.BytesIO(pic_bytes)).convert("RGB"), (1080, 1920), Image.LANCZOS)
+    im = ImageEnhance.Color(ImageEnhance.Contrast(im).enhance(1.18)).enhance(1.2).convert("RGBA")
+    ramp = Image.linear_gradient("L").resize((1080, 1100)).point(lambda v: int(v * 0.85))
+    shade = Image.new("RGBA", (1080, 1100), (0, 0, 0, 255)); shade.putalpha(ramp)
+    im.alpha_composite(shade, (0, 820))
+    d = ImageDraw.Draw(im)
+    words = text.upper().split()[:6] or ["WATCH THIS"]
+    lines = [" ".join(words[i:i + 2]) for i in range(0, len(words), 2)]
+    size = 210
+    while size > 80 and max(d.textlength(l, font=_font(size)) for l in lines) > 960: size -= 8
+    f, y = _font(size), 1420 - int(size * 1.15) * len(lines)      # above the buttons the apps draw at the bottom
+    for k, l in enumerate(lines):
+        x = (1080 - d.textlength(l, font=f)) / 2
+        d.text((x, y), l, font=f, fill=(255, 214, 0) if k % 2 else (255, 255, 255), stroke_width=12, stroke_fill=(0, 0, 0))
+        y += int(size * 1.15)
+    if label:
+        fs = _font(60); w = d.textlength(label.upper(), font=fs)
+        d.rectangle((540 - w / 2 - 24, y + 20, 540 + w / 2 + 24, y + 110), fill=(205, 20, 20))
+        d.text((540 - w / 2, y + 26), label.upper(), font=fs, fill=(255, 255, 255))
+    return im.convert("RGB")
+
+
+def save_short(im, path):
+    for q in (92, 86, 78, 70):
+        im.save(path, "JPEG", quality=q)
+        if os.path.getsize(path) <= 1_900_000: break
+    return path
+
+
 def save_jpg(im, path, max_bytes=1_900_000):
     from PIL import Image
     if not hasattr(im, "save"): im = Image.open(io.BytesIO(im)).convert("RGB")

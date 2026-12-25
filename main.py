@@ -411,6 +411,21 @@ def send_video(yt, path, body, hours_later=0):
     while done is None: _, done = req.next_chunk(num_retries=8)
     return done["id"]
 
+def short_thumbnail(yt, vid, path):
+    """YouTube only keeps a Short's thumbnail if it is sent after processing has finished."""
+    from googleapiclient.http import MediaFileUpload
+    for _ in range(40):
+        try:
+            items = yt.videos().list(part="processingDetails", id=vid).execute().get("items") or [{}]
+            if items[0].get("processingDetails", {}).get("processingStatus") in ("succeeded", "failed", "terminated"): break
+        except Exception as e:
+            print("cannot check processing:", str(e)[:120]); time.sleep(180); break
+        time.sleep(15)
+    try:
+        yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(path), mimetype="image/jpeg")).execute()
+        print("short thumbnail uploaded:", vid)
+    except Exception as e: print("short thumbnail failed (is the channel phone-verified?):", str(e)[:200])
+
 def upload_shorts(yt, made, long_id, script):
     ids = []
     for n, (m, later) in enumerate(zip(made, (2, 7, 24))):
@@ -422,6 +437,7 @@ def upload_shorts(yt, made, long_id, script):
             body = {"snippet": {"title": title, "description": desc, "tags": script["tags"][:15], "categoryId": "27"},
                     "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
             ids.append(send_video(yt, m["path"], body, later)); print("short uploaded:", ids[-1])
+            if m.get("thumb"): short_thumbnail(yt, ids[-1], m["thumb"])
         except Exception as e: print(f"short {n + 1} upload failed:", str(e)[:200])
     return ids
 
@@ -546,3 +562,5 @@ if __name__ == "__main__":
     if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
     if shared: msg += "\n\n" + "\n".join(shared)
     tg_send(msg, photo=OUT / "thumb.jpg", video=OUT / "reel.mp4")
+    for m in made:
+        if m.get("thumb"): tg_send(photo=m["thumb"])
