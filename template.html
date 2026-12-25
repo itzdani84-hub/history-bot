@@ -24,16 +24,27 @@ div,img,canvas{position:absolute;box-sizing:border-box}
 .s5 #cap .on{background:none;color:var(--a);text-shadow:0 0 30px var(--a)}.s5 #head{background:#000a;color:var(--a);border:3px solid var(--a)}
 #cap .on{-webkit-text-stroke:0;text-shadow:none!important}#map{display:none;inset:0}#cta{right:60px;top:380px;padding:26px 44px;border-radius:20px;background:#e50914;font-size:52px;display:none}
 #cta.end{right:460px;width:1000px;top:330px;font-size:86px;border:8px solid #fff}
+.v #frame{top:400px!important;left:0!important;width:1080px!important;height:1080px!important;border:0!important;border-radius:0!important}
+.v #head,.v #stat,.v #chap,.v #map,.v #cta,.v #bar{display:none!important}
+.v #cap{bottom:auto;top:1500px;padding:0 70px;font-size:62px;line-height:1.35}
+#hook,#more,#word,#corner{display:none}
+.doc #cap,.doc #head,.doc #bar{display:none}
+.doc #word{display:block;top:400px;width:100%;font-family:'Noto Sans Condensed','Noto Sans',Impact,sans-serif;font-size:150px;font-weight:900;text-transform:uppercase;text-shadow:0 8px 40px #000,0 0 14px #000}
+.doc #corner{display:block;right:40px;bottom:40px;width:150px;padding:8px 0;border-radius:12px;background:#d91c1ce6;font-size:44px;line-height:1.1}
+.doc #corner small{display:block;font-size:20px;letter-spacing:1px}
+.v #hook{display:block;top:150px;left:60px;width:960px;font-size:78px;font-weight:900;line-height:1.15;color:var(--a);text-transform:uppercase;text-shadow:0 6px 24px #000}
+.v #more{top:1190px;left:90px;width:900px;padding:28px;border-radius:20px;background:#e50914;font-size:48px}
 </style>
 <img id="bg"><div id="frame"><img id="img"></div><div id="card"></div><div id="grade" class="full"></div><div id="shade" class="full"></div><canvas id="fx" width="480" height="270"></canvas>
-<canvas id="map" width="1920" height="1080"></canvas><div id="head"></div><div id="stat"></div><div id="chap"></div><div id="cap"></div><div id="cta"></div><div id="flash" class="full"></div><div id="bar"></div><div id="th"></div>
+<canvas id="map" width="1920" height="1080"></canvas><div id="head"></div><div id="stat"></div><div id="chap"></div><div id="cap"></div><div id="cta"></div><div id="flash" class="full"></div><div id="bar"></div><div id="word"></div><div id="corner">▶<small>SUBSCRIBE</small></div><div id="hook"></div><div id="more">FULL STORY ON OUR CHANNEL ▶</div><div id="th"></div>
 <script>
 const THEMES=[['#f5c451','#7a4a12','Noto Serif','dust'],['#ff5a4d','#5a0d12','Noto Sans','ember'],['#4fd1ff','#08345a','Noto Sans','snow'],['#8ee68a','#12401f','Noto Serif','rain'],['#d7a6ff','#35145a','Noto Sans','dust'],['#ffffff','#333333','Noto Serif','snow']];
 const LAYOUT=[[0,0,1920,1080,0,0],[260,110,1400,720,30,8],[60,170,1180,720,8,6],[680,170,1180,720,8,6],[400,90,1120,760,2,22]];
 let S=[],T,n=0,cur=-1,part=-1,words=[],starts=[],len=0,blur=[];const $=i=>document.getElementById(i);
+let V=null,CAPS=false;window.captions=on=>{CAPS=on};window.vertical=o=>{V=o};
 const cl=x=>Math.min(Math.max(x,0),1),ease=x=>1-Math.pow(1-cl(x),3);
 window.load=async(s,k)=>{S=s;n=k;T=THEMES[k%THEMES.length];document.documentElement.style.setProperty('--a',T[0]);
- document.body.className='s'+k%6;document.body.style.fontFamily=T[2];$('grade').style.background=T[1];
+ document.body.className='s'+k%6+(V?' v':CAPS?'':' doc');if(V)$('hook').textContent=V.hook;document.body.style.fontFamily=T[2];$('grade').style.background=T[1];
  for(let i=0;i<S.length;i++)if(S[i].image){const m=new Image();m.src=S[i].image;await m.decode();
   const c=document.createElement('canvas');c.width=48;c.height=27;c.getContext('2d').drawImage(m,0,0,48,27);blur[i]=c.toDataURL()}};
 const R=a=>{const x=Math.sin(a*12.9898)*43758.5453;return x-Math.floor(x)};
@@ -65,17 +76,19 @@ window.seek=t=>{
  [...$('cap').children].forEach((c,j)=>c.className=g*G+j<k?'done':g*G+j===k?'on':'');
  const p=cl(l/d),e=ease(l/.6),move=[`scale(${1.04+p*.16})`,`scale(${1.2-p*.16})`,`scale(1.18) translateX(${p*100-50}px)`,`scale(1.18) translateX(${50-p*100}px)`,`scale(1.18) translateY(${40-p*80}px)`];
  $('img').style.transform=move[v%5];
- const f=$('frame').style,tr=[[0,1,2,3,4,5],[5,2,0],[3,0],[0],[2,1,5],[1,3,4]][st][v%[6,3,2,1,3,3][st]];f.opacity=1;f.clipPath='none';f.transform=`rotate(${v%5==4?-2+p*3:0}deg)`;
+ const f=$('frame').style,tr=!V&&!CAPS?0:[[0,1,2,3,4,5],[5,2,0],[3,0],[0],[2,1,5],[1,3,4]][st][v%[6,3,2,1,3,3][st]];f.opacity=1;f.clipPath='none';f.transform=`rotate(${v%5==4?-2+p*3:0}deg)`;
  if(tr==0)f.opacity=e;if(tr==1)f.transform+=` translateX(${(1-e)*1900}px)`;if(tr==2)f.transform+=` scale(${1.5-.5*e})`;
  if(tr==3)f.clipPath=`inset(0 ${(1-e)*100}% 0 0)`;if(tr==4)f.clipPath=`circle(${e*75}% at 50% 50%)`;if(tr==5)f.transform+=` translateY(${(1-e)*1100}px)`;
+ const big=s.chapter&&l<2.2,w=$('word'),shown=!big&&l>.4&&l<3.2;w.textContent=s.overlay||'';w.style.opacity=shown&&s.overlay?cl((l-.4)*3)*cl((3.2-l)*3):0;w.style.transform=`scale(${1+l*.02})`;
  $('flash').style.opacity=tr==2?cl(.8-l*4):0;
  $('head').style.transform=`translateX(${(ease((l-.2)/.5)-1)*900}px)`;
- const big=s.chapter&&l<2.2;$('chap').style.opacity=big?cl(l*3)*cl((2.2-l)*3):0;$('chap').style.transform=`scale(${.9+l*.05})`;
+ $('chap').style.opacity=big?cl(l*3)*cl((2.2-l)*3):0;$('chap').style.transform=`scale(${.9+l*.05})`;
  $('stat').style.transform=`scale(${ease((l-.7)/.4)})`;
  if(s.fx)particles(t,s.fx);else $('fx').getContext('2d').clearRect(0,0,480,270);
  const mp=s.world&&s.map&&l<Math.min(d,5);$('map').style.display=mp?'block':'none';if(mp){drawMap(s.map,s.world,l,0);$('chap').style.opacity=0;$('stat').style.transform='scale(0)'}
  const c=$('cta'),end=s.cta=='end',show=!mp&&s.cta&&(end?l>d-4:l>1&&l<5);c.style.display=show?'block':'none';c.className=end?'end':'';
- if(show){c.textContent=end?'👍 LIKE  •  🔔 SUBSCRIBE':'👍 LIKE & SUBSCRIBE';c.style.transform=`scale(${1+.05*Math.sin(t*7)})`}$('bar').style.width=(t/S[S.length-1].end*100)+'%'};
+ if(show){c.textContent=end?'👍 LIKE  •  🔔 SUBSCRIBE':'👍 LIKE & SUBSCRIBE';c.style.transform=`scale(${1+.05*Math.sin(t*7)})`}$('bar').style.width=(t/S[S.length-1].end*100)+'%';
+ if(V)$('more').style.display=t>V.end-3.5?'block':'none'};
 let shot='';window.clip=async u=>{if(u===shot&&$('img').src===u)return;shot=u;$('img').src=u;await $('img').decode()};
 window.thumb=async(text,pic,k)=>{const c=THEMES[k%THEMES.length],box=$('th'),v=k%8;box.style.display='block';box.style.background=c[1];
  box.innerHTML=(pic?'<img>':'')+'<div class="full"></div><b></b>';const m=box.querySelector('img'),o=box.querySelector('div'),b=box.querySelector('b');

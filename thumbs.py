@@ -6,7 +6,7 @@ from pathlib import Path
 
 STYLES = [
     ("marble", 'Giant 3D chiseled cracked marble letters with golden edges reading "{main}" at the top left, and under it a torn red brush-stroke banner with bold white condensed letters reading "{sub}".'),
-    ("impact", 'Huge bold condensed sans-serif letters, white and bright yellow with thick black outline and drop shadow, reading "{main}" on the left side in two or three stacked lines, plus a thick red curved arrow pointing at the most important detail of the picture. Smaller text "{sub}" in a red label.'),
+    ("impact", 'Huge bold condensed sans-serif letters, white and bright yellow with thick black outline and drop shadow, reading "{main}" on the left side in two or three stacked lines, plus a thick red circle and curved arrow pointing at the most important detail of the picture. Smaller text "{sub}" in a red label.'),
     ("bigword", 'One enormous word "{main}" in clean ultra-bold white letters with a soft warm glow, placed over the empty side of the picture, and a small yellow label "{sub}" underneath. Cinematic teal and orange color grade.'),
     ("redkicker", 'A small white spaced-out caps kicker line "{sub}" above a massive headline "{main}" in heavy condensed letters, the key word in bright red, white text with black stroke, aligned left, magazine-cover quality.'),
     ("neon", 'Glowing neon-lit bold block letters reading "{main}" with a vivid rim light matching the scene colors, a sharp thin label "{sub}" below, dark moody background, ultra high contrast.'),
@@ -15,10 +15,12 @@ STYLES = [
 COMMON = "YouTube thumbnail, 16:9, ultra detailed, high contrast, vivid saturated colors, dramatic cinematic lighting, sharp focus, professional graphic design, the lettering must be perfectly spelled and fully visible, no other text, no watermark, no logos"
 
 
+BRAND_STYLE = os.getenv("THUMB_STYLE") or "impact"   # one design, so viewers recognise the channel
+
+
 def pick_styles(hist, k=2):
-    recent = [h.get("thumb_style") for h in hist[-3:]]
-    pool = [s for s in STYLES if s[0] not in recent] or STYLES
-    return random.sample(pool, min(k, len(pool)))
+    s = next((s for s in STYLES if s[0] == BRAND_STYLE), STYLES[1])
+    return [s] * k
 
 
 def jobs(script, hist):

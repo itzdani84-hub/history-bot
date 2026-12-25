@@ -12,7 +12,7 @@ UA = {"User-Agent": "reel-bot/1.0 (personal video project)"}
 SKIP = ("Main_Page", "Special:", "Wikipedia:", "Portal:", "File:", "Help:", "Category:", "Template:", "Talk:", "User:", "Draft:")
 NEWS_QUERIES = ["plane crash", "shipwreck OR ferry sinking", "disaster", "explosion OR fire tragedy", "earthquake OR tsunami OR volcano",
                 "mystery solved OR discovered OR found", "rescue OR survivors", "historic discovery archaeologists"]
-MIN_EVERGREEN, MIN_NEWS = 6000, 3500
+MIN_EVERGREEN, MIN_NEWS = 12000, 3500   # a 10 minute video needs a long article
 
 # Rotating themes. Not only history: survival, mysteries, disasters, crime, exploration, engineering failures, nature.
 CATEGORIES = ["survival against all odds (stranded, lost, castaways, trapped in snow or at sea)", "disasters and tragedies that shocked the world",
@@ -243,14 +243,10 @@ def choose(gemini, gemini_search, hist, taken_all, n):
                         "proof": c.get("proof", ""), "views": views, "rank": rank})
     for c in sorted(checked, key=lambda c: -c["rank"])[:12]:
         print(f"  candidate: rank {c['rank']:.1f} story {c['score']:.0f} urgency {c['urgency']:.0f} views/yr {c['views']:,} [{c['kind']}] {c['wiki']}")
-    if not checked:
-        print("NO candidate passed: using the proven bank")
-        import random
-        for t in random.sample(BANK, len(BANK)):
-            got = wiki_check(t)
-            if got and len(got[1]) >= MIN_EVERGREEN and got[0].strip().lower() not in taken:
-                return {"wiki": got[0], "source": got[1], "mode": "history", "why": "proven classic", "proof": ""}
-        raise SystemExit("no usable topic at all (Wikipedia unreachable?)")
+    # Nothing interesting found (no fresh story scored 7+, and no proven classic left unused): tell an invented legend instead.
+    if not any(c["score"] >= 7 for c in checked):
+        print("NO interesting true story found: making a fictional legend")
+        return {"wiki": "", "source": "", "mode": "legend", "why": "no strong true story today", "proof": ""}
     recent_news = any(h.get("mode") == "news" for h in hist[-2:])
     news_c = sorted([c for c in checked if c["kind"] == "news"], key=lambda c: -(c["urgency"] * 0.5 + c["rank"] * 0.5))
     rest = sorted([c for c in checked if c["kind"] != "news"], key=lambda c: -c["rank"])

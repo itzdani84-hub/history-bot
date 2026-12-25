@@ -6,12 +6,16 @@ NICHE = "real incidents from history, told as gripping true stories"
 import datetime
 CHANNEL = os.getenv("CHANNEL") or ("en" if datetime.date.today().toordinal() % 2 else "hi")
 LANGS = {
-    "en": {"voice": "en-US-AndrewMultilingualNeural", "rate": "-4%", "pitch": "-3Hz", "gemini": "Charon", "style": "deep, gripping documentary narrator", "say": "1-2 short sentences of spoken English", "caption": "exactly the same text as say"},
-    "hi": {"voice": "hi-IN-MadhurNeural", "rate": "-2%", "pitch": "-4Hz", "gemini": "Algieba", "style": "warm, suspenseful Hindi storyteller", "say": "1-2 short sentences of spoken Hindi in Devanagari", "caption": "the same words written in Roman Hinglish"},
+    "en": {"voice": "en-US-AndrewMultilingualNeural", "rate": "-4%", "pitch": "-3Hz", "gemini": "Charon", "style": "calm, serious documentary narrator, measured pace, quiet suspense", "say": "1-2 sentences of calm spoken English", "caption": "exactly the same text as say"},
+    "hi": {"voice": "hi-IN-MadhurNeural", "rate": "-2%", "pitch": "-4Hz", "gemini": "Algieba", "style": "calm, serious Urdu documentary narrator, measured pace, quiet suspense", "say": "1-2 sentences of calm spoken Urdu-flavoured Hindustani (the everyday Urdu words a Pakistani documentary narrator uses, such as waqiat, pur-israr, haqeeqat), written in Devanagari so the voice reads it correctly", "caption": "the same words written in Roman Hinglish"},
 }
 VOICE = LANGS[CHANNEL]["voice"]
 RENDER_MINUTES = 9
-STYLE = 0  # set per video
+STYLE = 0  # music bed number
+BRAND_THEME = 0  # one fixed look for the channel: colours, fonts, layout and art style
+PLAYLISTS = ["Survival Stories", "Disasters", "Unsolved Mysteries", "Escapes and Heists", "Expeditions", "Wars and Spies", "History"]
+LEGEND_NOTE = {"en": "A legend-style tale. Nothing in it is confirmed, and parts are imagined for storytelling.",
+               "hi": "Lok-kahani andaaz ki daastaan. Is ki koi tasdeeq nahi, aur kuch hissay kahani ke liye tasawwur kiye gaye hain."}
 PUBLISH_UTC = {"en": 19, "hi": 13}  # 2 PM US Eastern (winter) / 6 PM Pakistan
 OUT = Path("out"); OUT.mkdir(exist_ok=True)
 HIST = Path(f"history_{CHANNEL}.json")
@@ -24,12 +28,12 @@ if PREVIEW: os.environ["UPLOAD"] = "false"
 def sh(*a): return subprocess.run(a, check=True, capture_output=True, text=True).stdout
 def duration(p): return float(sh("ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(p)))
 
-def youtube():
+def youtube(api="youtube", version="v3"):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     c = Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
         client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
-    return build("youtube", "v3", credentials=c)
+    return build(api, version, credentials=c)
 
 def add_pictures(scenes):
     ua = {"User-Agent": "reel-bot/1.0 (personal video project)"}
@@ -58,6 +62,7 @@ def add_pictures(scenes):
     return credits
 
 USED = Path("used_clips.json")
+from render import CLIP_FPS
 NO_REPEAT = 600  # a clip can return only after this many other clips
 
 def add_clips(scenes):
@@ -79,7 +84,7 @@ def add_clips(scenes):
             src, d = OUT/f"clip{i}.mp4", OUT/f"clip{i}"; d.mkdir(exist_ok=True)
             data = requests.get(hit["videos"]["medium"]["url"], timeout=120); data.raise_for_status(); src.write_bytes(data.content)
             sh("ffmpeg","-y","-stream_loop","-1","-i",str(src),"-t",str(min(4.0, s["end"] - s["start"])),"-an",
-               "-vf","fps=12,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720","-q:v","4",str(d/"%05d.jpg"))
+               "-vf",f"fps={CLIP_FPS},scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080","-q:v","4",str(d/"%05d.jpg"))
             s["frames"] = [f.resolve().as_uri() for f in sorted(d.glob("*.jpg"))]
             s["image"] = "data:image/jpeg;base64," + base64.b64encode((d/"00001.jpg").read_bytes()).decode()
             recent.add(hit["id"]); used.append(hit["id"])
@@ -91,6 +96,7 @@ ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic 
 
 def ai_images(scenes, theme, script, hist=()):
     import thumbs
+    hero = (script.get("hero") or "").strip()
     jobs = [(i, f"{p}. {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
     tj = []
     try: tj = thumbs.jobs(script, list(hist)) if (script.get("thumb_prompts") or script.get("thumb_prompt")) else []
@@ -100,7 +106,12 @@ def ai_images(scenes, theme, script, hist=()):
     try:
         import images
         with images.app.run():
-            results = list(images.Flux().make.map([p for _, p in jobs], return_exceptions=True))
+            flux, ref = images.Flux(), None
+            if hero and any("HERO:" in p for _, p in jobs):
+                try: ref = flux.make.remote(f"Portrait of {hero}. Head and shoulders, plain background, {ART[theme % 6]}, no text")
+                except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
+            args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None) for _, p in jobs]
+            results = list(flux.make.starmap(args, return_exceptions=True))
         for n, ((i, _), data) in enumerate(zip(jobs, results)):
             if not isinstance(data, bytes): continue
             if isinstance(i, tuple): got[i[1]] = data; continue
@@ -129,7 +140,7 @@ def update_stats(hist):
 
 GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 
-def _gen(body, models=GEMINI_MODELS, tries=2, timeout=300):
+def _gen(body, models=GEMINI_MODELS, tries=2, timeout=600):
     """Calls Gemini with model fallback. Returns the response text. Raises RuntimeError if everything fails."""
     last = ""
     for model in models:
@@ -195,43 +206,87 @@ def wikipedia(title):
     r.raise_for_status()
     return next(iter(r.json()["query"]["pages"].values())).get("extract", "")
 
+def full_source(text, limit=150000):
+    """The whole article (without the reference lists). Only a huge one is shortened, keeping its beginning AND end."""
+    text = re.split(r"\n==+ *(?:References|External links|Further reading|See also|Notes) *==+", text)[0]
+    if len(text) <= limit: return text
+    return text[:limit * 2 // 3] + "\n[...]\n" + text[-limit // 3:]
+
+WORDS = int(os.getenv("VIDEO_WORDS") or 2100)     # 2100 words is about 15 minutes; 1400 is about 10
+
+def word_count(s): return sum(len(x.get("say", "").split()) for x in s.get("scenes", []))
+
 def write_script(hist):
-    import topics, seo
+    import topics, seo, learn
     used = [h.get("wiki") for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
     n = len(hist) if os.getenv("UPLOAD", "true") == "true" else random.randrange(1000)
-    pick = topics.choose(gemini, gemini_search, hist, used, n)
+    if os.getenv("STORY") == "legend": pick = {"wiki": "", "source": "", "mode": "legend"}
+    else: pick = topics.choose(gemini, gemini_search, hist, used, n)
     wiki, source, mode = pick["wiki"], pick["source"], pick["mode"]
+    legend = mode == "legend"
     L = LANGS[CHANNEL]
-    long_story = len(source) > 14000
-    n_scenes, words = ("45 to 55", "about 1100") if long_story else ("32 to 40", "about 800")
     news_rule = ("This is a RECENT real incident. Be respectful to victims, state only what the source says, say 'according to reports' or 'investigators say' where it is uncertain, "
                  "never speculate about blame, no graphic details. Open with the most striking confirmed fact." if mode == "news" else "")
-    s = gemini(f"""Write an 8 minute YouTube documentary story about "{wiki}" using ONLY facts in the source below. {news_rule}
-This must keep people watching to the very end. Retention rules, all strictly truthful to the source:
-- Scene 1: a 5-second cold open on the single most shocking moment or fact, no greeting, no "welcome". Scene 2 poses the big question that is only answered near the end (an open loop).
-- Then go back and tell it in order. Short, vivid spoken sentences, concrete details (numbers, names, places), emotion and stakes. Never explain what a viewer can see.
-- Every 6-8 scenes: a pattern interrupt, either a sharp mini cliffhanger ("But what happened next...") or a surprising fact or a direct question to the viewer.
-- Halfway: one natural half sentence asking viewers to like. Last scene: a real payoff that answers the opening question, then ONE opinion question for the comments, then ask to subscribe and tease that another incredible story is coming.
-No gore, no invented facts, no invented quotes.
-Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "cast": "fixed visual description of the main people and place (age, face, clothing, era), under 40 words", "question": "the comment question",
-"thumb_text": "2-3 BIG curiosity words in Latin letters, true to the story", "thumb_sub": "1-3 word label, e.g. a year or 'TRUE STORY'",
-"thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face or one striking object with strong emotion or danger, second = a huge dramatic wide scene with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore"],
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
+    if legend:
+        task = f"Write a {WORDS // 140} to {WORDS // 130} minute YouTube story: an ORIGINAL, FICTIONAL village legend of mystery, told like an old tale people still whisper about."
+        rules = f"""This story is invented. Invent the village and every person in it. Never use a real person, real place, real company, real religion or real community, and never present it as proven history.
+No exact dates, no statistics, no news style. Set "map" to null and "stat" to empty in every scene.
+End in a gripping way that leaves the mystery open: people there still believe it, nothing has ever been confirmed, some call it only a rumour, and God knows best. Word this freshly each time and keep the suspense up to the last line. Do not announce that the story is made up.
+Do not repeat any of these earlier titles: {[h.get("title") for h in hist if h.get("mode") == "legend"][-20:]}"""
+        ending_source = ""
+    else:
+        task = f'Write a {WORDS // 140} to {WORDS // 130} minute YouTube documentary story about "{wiki}" using ONLY facts in the source below. {news_rule}'
+        rules = "No invented facts, no invented quotes. Use the WHOLE source, including how the story ended."
+        ending_source = "SOURCE:\n" + full_source(source)
+    prompt = f"""{task}
+Tell it the way a popular Urdu mystery-documentary narrator does: a calm, serious storyteller who builds the story layer by layer. Write every line yourself; never copy another channel's wording, greetings or catchphrases.
+- Opening (first 30-40 seconds, no greeting): pile up the three or four strangest things in this story as vivid questions, then ask what here is history, what is truth and what is only a tale.
+- Then paint the place: where it is, what it looks like, how quiet or dangerous it feels.
+- Introduce the people as ordinary people with an ordinary hope, before trouble starts. Then tell events in time order, with concrete years, numbers and names where the story has them.
+- Organise it into 6 to 8 chapters of similar length. End each chapter on a turn that pulls the viewer into the next one.
+- Now and then speak to the viewer's doubt ("You may be wondering why anyone would stay there...") and then answer it.
+- When there is older background or folklore, step back in time to tell it, then return ("Now let us go back to...").
+- Explain any hard word or idea in one simple sentence.
+- Near the end, weigh it honestly: what supports the story, what argues against it, what is still unanswered. Add one or two thoughts of your own about what it teaches. This is what makes our video more than a retelling.
+- Halfway: one natural half sentence asking viewers to like. Finish with where things stand today, ONE question for the comments, and a short warm goodbye asking to subscribe.
+{rules}
+No gore.
+{learn.notes(hist)}
+Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the comment question",
+"hero": "if one person is central to the story: fixed visual description (age, face, hair, clothing, era) under 40 words, else empty",
+"mood": "one of: dark, epic, sad, mystery", "playlist": "one of: {', '.join(PLAYLISTS)}",
+"thumb_text": "2-3 BIG curiosity words in Latin letters", "thumb_sub": "1-3 word label",
+"thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face or one striking object with strong emotion or danger, second = a huge dramatic wide scene with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
+"shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars"}}, "3 different parts in total"],
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 5, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
-"images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Show the main people only when the sentence is about them, and then repeat their cast description. Candid action, never posing for the camera. State the year; nothing modern; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
-{n_scenes} scenes, {words} words of narration in total.
-SOURCE:
-{source[:40000]}""")
-    if isinstance(s, list): s = s[0]
-    s["wiki"], s["mode"] = wiki, mode
+"images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+{WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
+{ending_source}"""
+    def ask():
+        r = gemini(prompt)
+        return r[0] if isinstance(r, list) else r
+    s = ask()
+    if word_count(s) < WORDS * 0.9:
+        print("script too short:", word_count(s), "words, asking again")
+        try:
+            r = gemini(prompt + f"\nYour last attempt had only {word_count(s)} words. Write at least {WORDS} words this time, with more real detail, not filler.")
+            r = r[0] if isinstance(r, list) else r
+            if word_count(r) > word_count(s): s = r
+        except Exception as e: print("longer script failed, keeping the first:", type(e).__name__)
+    print("SCRIPT:", word_count(s), "words,", len(s["scenes"]), "scenes")
+    s["wiki"], s["mode"] = wiki or f"legend: {s.get('title', '')}", mode
+    if legend:
+        s["playlist"], s["thumb_sub"] = "Legends and Folk Tales", "LEGEND"
+        for x in s["scenes"]: x["map"], x["stat"] = None, ""
     # researched SEO (title, description, tags, hashtags, thumbnail words)
-    outline = "\n".join(f"- {x.get('heading', '')}: {x.get('say', '')[:90]}" for x in s["scenes"][:60])
+    outline = "\n".join(f"- {x.get('heading', '')}: {x.get('say', '')[:90]}" for x in s["scenes"][:70])
     clean_desc = seo.clean_text(s.get("description", ""))
     fb = {"title": s.get("title", wiki), "description": clean_desc, "tags": s.get("tags", []), "thumb_text": s.get("thumb_text", "")}
-    meta = seo.build(gemini, gemini_search, wiki, outline, fb, CHANNEL, CHANNEL)
+    meta = seo.build(gemini, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend)
     s["title"], s["tags"], s["hashtags"], s["seo_desc"] = meta["title"], meta["tags"], meta["hashtags"], meta["description"] or clean_desc
-    if meta.get("thumb_text") and not s.get("thumb_text"): s["thumb_text"] = meta["thumb_text"]
-    s["thumb_text"] = (meta.get("thumb_text") or s.get("thumb_text") or s["title"][:18])
+    if legend and not re.search(r"legend|kahani", s["title"], re.I): s["title"] = s["title"][:68] + " | Legend"
+    s["thumb_text"] = meta.get("thumb_text") or s.get("thumb_text") or s["title"][:18]
     print("TITLE:", s["title"]); print("HASHTAGS:", " ".join(s["hashtags"])); print("TAGS:", ", ".join(s["tags"]))
     s["description"] = s["seo_desc"]
     return s
@@ -240,7 +295,7 @@ def chunks(scenes):
     out, cur = [], []
     for s in scenes:
         cur.append(s)
-        if sum(len(x["say"]) for x in cur) > 1300: out.append(cur); cur = []
+        if sum(len(x["say"]) for x in cur) > 1800: out.append(cur); cur = []
     return out + ([cur] if cur else [])
 
 def gemini_tts(text, path):
@@ -280,7 +335,7 @@ def narrate(groups):
             asyncio.run(edge(" ".join(s["say"] for s in g), OUT/f"e{i}.mp3"))
             sh("ffmpeg","-y","-i",str(OUT/f"e{i}.mp3"),"-af","highpass=f=70,equalizer=f=140:t=q:w=1:g=2,equalizer=f=3500:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=3:makeup=2",str(OUT/f"v{i}.wav"))
 
-def make_audio(scenes):
+def make_audio(scenes, mood=""):
     groups = chunks(scenes); narrate(groups)
     t, parts = 0.0, []
     for i, g in enumerate(groups):
@@ -295,49 +350,9 @@ def make_audio(scenes):
     (OUT/"list.txt").write_text("\n".join(parts))
     sh("ffmpeg","-y","-f","concat","-safe","0","-i",str(OUT/"list.txt"),str(OUT/"voice.wav"))
     import audio
-    ev = audio.mix(scenes, t, OUT, STYLE)
+    ev = audio.mix(scenes, t, OUT, STYLE, mood=mood)
     print("sound effects:", [(round(x[0]), x[1]) for x in ev])
     return t
-
-def render(script, total, theme):
-    from playwright.sync_api import sync_playwright
-    scenes = script["scenes"]
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        page = b.new_page(viewport={"width": 1920, "height": 1080})
-        page.goto(Path("template.html").resolve().as_uri())
-        page.evaluate("a => window.load(a[0], a[1])", [[{k: v for k, v in s.items() if k not in ("frames", "shots")} for s in scenes], theme])
-        def draw(t):
-            page.evaluate("t => window.seek(t)", t)
-            s = next((s for s in scenes if t < s["end"]), scenes[-1])
-            l, d = max(t - s["start"], 0), s["end"] - s["start"]
-            fr, sh_ = s.get("frames"), s.get("shots")
-            if fr and (l < len(fr) / 12 or not sh_): seq, k = fr, int(l * 12)
-            else: seq, k = sh_, int(l / d * len(sh_ or [1]))
-            if seq: page.evaluate("u => window.clip(u)", seq[min(k, len(seq) - 1)])
-        cdp = page.context.new_cdp_session(page)
-        grab = lambda: base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])
-        t0 = time.time()
-        for k in range(12):
-            draw(total * k / 12); grab()
-        per = (time.time() - t0) / 12
-        fps = int(max(12, min(24, RENDER_MINUTES * 60 / (total * per))))
-        print(f"{total/60:.1f} min video, {per:.2f}s per frame, {fps} fps")
-        ff = subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","image2pipe","-framerate",str(fps),"-i","-",
-            "-i",str(OUT/"mix.wav"),"-vf","noise=alls=6:allf=t","-af","loudnorm=I=-14:TP=-1.5","-c:v","libx264","-preset","veryfast","-crf","23",
-            "-r","24","-pix_fmt","yuv420p","-c:a","aac","-ar","44100","-shortest",str(OUT/"reel.mp4")], stdin=subprocess.PIPE)
-        for f in range(int(total * fps)):
-            draw(f / fps)
-            ff.stdin.write(grab())
-        ff.stdin.close()
-        if ff.wait(): sys.exit("ffmpeg failed")
-        if not (OUT/"thumb.jpg").exists():                      # last resort only: the AI thumbnail normally exists already
-            page = b.new_page(viewport={"width": 1280, "height": 720})
-            page.goto(Path("template.html").resolve().as_uri())
-            pic = next((s["image"] for s in sorted(scenes, key=lambda x: "frames" in x) if s.get("image")), "")
-            page.evaluate("a => window.thumb(a[0], a[1], a[2])", [script.get("thumb_text") or script["title"][:30], pic, theme])
-            page.screenshot(path=str(OUT/"thumb.jpg"), type="jpeg", quality=88)
-        b.close()
 
 def set_thumbnail(yt, vid):
     from googleapiclient.http import MediaFileUpload
@@ -364,18 +379,44 @@ def set_thumbnail(yt, vid):
     except Exception: pass
     return ok
 
-def upload(s):
+def publish_time(hours_later=0):
+    """When the long video goes public (today at the usual hour, or now if that has passed), plus `hours_later`."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    when = now.replace(hour=PUBLISH_UTC[CHANNEL], minute=0, second=0, microsecond=0)
+    if when - now <= datetime.timedelta(minutes=10): when = now
+    return when + datetime.timedelta(hours=hours_later)
+
+def send_video(yt, path, body, hours_later=0):
+    """Uploads in pieces and retries each piece, so a network hiccup does not lose the video."""
     from googleapiclient.http import MediaFileUpload
+    when = publish_time(hours_later)
+    if when - datetime.datetime.now(datetime.timezone.utc) > datetime.timedelta(minutes=10):
+        body["status"].update(privacyStatus="private", publishAt=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    req = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(path), chunksize=8 * 1024 * 1024, resumable=True))
+    done = None
+    while done is None: _, done = req.next_chunk(num_retries=8)
+    return done["id"]
+
+def upload_shorts(yt, made, long_id, script):
+    ids = []
+    for n, (m, later) in enumerate(zip(made, (2, 7, 24))):
+        try:
+            title = m["title"][:80].replace("<", "").replace(">", "")
+            if script["mode"] == "legend" and not re.search(r"legend|kahani", title, re.I): title += " (Legend)"
+            desc = "\n\n".join(x for x in (m["hook"], f"Full story: https://youtu.be/{long_id}", LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "",
+                                            "#Shorts " + " ".join(script.get("hashtags", [])[:2])) if x)
+            body = {"snippet": {"title": title, "description": desc, "tags": script["tags"][:15], "categoryId": "27"},
+                    "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
+            ids.append(send_video(yt, m["path"], body, later)); print("short uploaded:", ids[-1])
+        except Exception as e: print(f"short {n + 1} upload failed:", str(e)[:200])
+    return ids
+
+def upload(s):
     body = {"snippet": {"title": s["title"][:100], "description": s["description"][:4900].replace("<", "").replace(">", ""), "tags": s["tags"][:30], "categoryId": "27",
                         "defaultLanguage": "hi" if CHANNEL == "hi" else "en", "defaultAudioLanguage": "hi" if CHANNEL == "hi" else "en"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
-    now = datetime.datetime.now(datetime.timezone.utc)
-    when = now.replace(hour=PUBLISH_UTC[CHANNEL], minute=0, second=0, microsecond=0)
-    if datetime.timedelta(minutes=10) < when - now:
-        body["status"].update(privacyStatus="private", publishAt=when.strftime("%Y-%m-%dT%H:%M:%SZ"))
     yt = youtube()
-    vid = yt.videos().insert(part="snippet,status", body=body,
-        media_body=MediaFileUpload(str(OUT/"reel.mp4"), resumable=True)).execute()["id"]
+    vid = send_video(yt, OUT/"reel.mp4", body)
     time.sleep(20)
     set_thumbnail(yt, vid)
     return vid
@@ -408,21 +449,38 @@ def tg_send(text="", photo=None, video=None):
 def _crash_hook(et, ev, tb):
     import traceback
     sys.__excepthook__(et, ev, tb)
-    tg_send(f"❌ reel-bot ({CHANNEL}) FAILED\n{et.__name__}: {str(ev)[:600]}")
+    tg_send(f"❌ reel-bot ({CHANNEL}) FAILED\n{et.__name__}: {str(ev)[:600]}", video=OUT / "reel.mp4")   # a finished video is never lost
 sys.excepthook = _crash_hook
 
 
+def learn_from_results(hist):
+    if not os.getenv("YT_REFRESH_TOKEN"): return
+    import learn
+    try:
+        learn.retention(youtube("youtubeAnalytics", "v2"), hist)
+        def token():
+            from google.auth.transport.requests import Request
+            from google.oauth2.credentials import Credentials
+            c = Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
+                client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
+            c.refresh(Request()); return c.token
+        learn.clicks(youtube("youtubereporting", "v1"), token, hist)
+    except Exception as e: print("learning skipped:", str(e)[:160])
+
+def save_history(hist): HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
+
 if __name__ == "__main__":
+    import render, shorts, extras
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
+    learn_from_results(hist)
     script = write_script(hist)
     if PREVIEW: script["scenes"] = script["scenes"][:5]
-    theme = len(hist) + (3 if CHANNEL == "hi" else 0)
-    if os.getenv("UPLOAD", "true") != "true": theme = random.randrange(24)
-    STYLE = theme % 6
+    theme = BRAND_THEME
+    STYLE = len(hist) % 6
     ai = ai_images(script["scenes"], theme, script, hist)
-    if not ai: add_pictures(script["scenes"])        # public-domain / CC0 pictures only, so no credit line is needed
-    total = make_audio(script["scenes"])
+    if not ai and script["mode"] != "legend": add_pictures(script["scenes"])   # real old photos never go into an invented story
+    total = make_audio(script["scenes"], script.get("mood", ""))
     used = add_clips(script["scenes"])
     sc = script["scenes"]
     sc[len(sc) // 2]["cta"] = "like"; sc[-1]["cta"] = "end"
@@ -439,16 +497,32 @@ if __name__ == "__main__":
     import seo
     chapters = "\n".join(f"{int(t)//60}:{int(t)%60:02d} {c}" for t, c in marks) if len(marks) >= 3 else ""
     script["description"] = seo.final_description({"description": script["description"], "hashtags": script.get("hashtags", [])}, script.get("question", ""), chapters)
+    if script["mode"] == "legend": script["description"] = LEGEND_NOTE[CHANNEL] + "\n\n" + script["description"]
     print("DESCRIPTION:\n" + script["description"])
-    render(script, total, theme)
-    if os.getenv("UPLOAD", "true") == "true":
-        hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script.get("mode", "history"), "thumb_style": script.get("thumb_style"),
-                     "date": datetime.date.today().isoformat(), "id": upload(script)})
-        USED.write_text(json.dumps(used[-3000:]))
-    HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
+    render.film(sc, theme, 0, total, OUT / "reel.mp4")
+    if not (OUT/"thumb.jpg").exists(): render.thumb_fallback(script, theme)
+    count = int(os.getenv("SHORTS") or 3)
+    if PREVIEW: count = min(count, 1)
     up = os.getenv("UPLOAD", "true") == "true"
-    vid = hist[-1].get("id") if up and hist else None
+    vid, short_ids, made = None, [], []
+    if up:
+        vid = upload(script)
+        hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
+                     "date": datetime.date.today().isoformat(), "id": vid, "length": round(total),
+                     "marks": [(round(s["start"]), s["say"][:80]) for s in sc]})
+        for h in hist[:-30]: h.pop("marks", None)
+        save_history(hist)                                       # saved at once: a later problem cannot repeat this story
+        USED.write_text(json.dumps(used[-3000:]))
+    else:
+        save_history(hist)
+    if count: made = shorts.make(script, theme, count)
+    if up:
+        yt = youtube()
+        short_ids = upload_shorts(yt, made, vid, script)
+        extras.add_captions(yt, vid, sc, CHANNEL)
+        extras.add_to_playlist(yt, vid, script.get("playlist"))
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"
-           f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min")
+           f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min\nShorts: {len(made)} made, {len(short_ids)} uploaded")
     if vid: msg += f"\nhttps://youtu.be/{vid}"
+    if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
     tg_send(msg, photo=OUT / "thumb.jpg", video=OUT / "reel.mp4")

@@ -7,7 +7,7 @@ BAD = re.compile(r"pixabay|wikipedia|wikimedia|source:|sources:|ai[- ]generated|
 
 
 def research_prompt(topic, lang_note):
-    return f"""Use Google Search. I am publishing a YouTube video (about 8 minutes, {lang_note}) on this true story: "{topic}".
+    return f"""Use Google Search. I am publishing a YouTube video (about 15 minutes, {lang_note}) on this true story: "{topic}".
 Research and report in plain text, compactly:
 1. The 12 phrases people actually type into YouTube/Google about this story (search suggestions, "people also ask"), most searched first.
 2. The 6 best-performing existing YouTube video titles about it, with their approximate views, and what makes them click-worthy.
@@ -64,16 +64,18 @@ def finalize(seo, fallback):
     return {"title": title, "description": desc, "tags": tags, "hashtags": hs[:5], "thumb_text": thumb or title.upper()[:20]}
 
 
-def build(gemini, gemini_search, topic, outline, fallback, channel, lang):
+def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend=False):
     """gemini(prompt)->json, gemini_search(prompt)->text. Returns a dict, never raises."""
     research = ""
     try:
+        if legend: raise LookupError("fictional story, nothing to research")
         research = gemini_search(research_prompt(topic, "Hindi/Urdu audience" if lang == "hi" else "English"))[:5000]
         print("SEO research ok:", len(research), "chars")
     except Exception as e:
         print("SEO research skipped:", repr(e)[:120])
     try:
-        out = gemini(write_prompt(topic, research, outline, channel, lang))
+        extra = ("\nIMPORTANT: this story is FICTION, a legend. Never call it true, real or a documentary. Put the word Legend or Kahani in the title and no 'true story' tags." if legend else "")
+        out = gemini(write_prompt(topic, research, outline, channel, lang) + extra)
         if isinstance(out, list) and out: out = out[0]
         return finalize(out, fallback)
     except Exception as e:

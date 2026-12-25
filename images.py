@@ -14,7 +14,13 @@ class Flux:
         self.pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-4B", torch_dtype=torch.bfloat16).to("cuda")
 
     @modal.method()
-    def make(self, prompt: str) -> bytes:
-        img = self.pipe(prompt=prompt, width=1280, height=720, num_inference_steps=4, guidance_scale=1.0).images[0]
+    def make(self, prompt: str, ref: bytes = None) -> bytes:
+        """ref: a portrait of the main person. When given, the picture shows that same face."""
+        extra = {}
+        if ref:
+            from PIL import Image
+            extra["image"] = Image.open(io.BytesIO(ref)).convert("RGB")
+            prompt = "A new scene with a new camera angle. The main person is the same person as in the reference image (same face, hair and clothes). " + prompt
+        img = self.pipe(prompt=prompt, width=1920, height=1088, num_inference_steps=4, guidance_scale=1.0, **extra).images[0]
         out = io.BytesIO(); img.save(out, "JPEG", quality=90)
         return out.getvalue()
