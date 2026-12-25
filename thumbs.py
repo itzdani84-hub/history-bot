@@ -4,7 +4,7 @@ import io, math, os
 from pathlib import Path
 
 COMMON = ("photorealistic YouTube thumbnail background, 16:9, ultra detailed, high contrast, dramatic cinematic lighting, sharp focus, "
-          "one clear main subject on the right side, calm darker empty space on the left. Absolutely no text, letters, numbers, signs, logos, "
+          "one clear main subject on the right side, calm darker empty space on the left. One single continuous picture, never split into panels. Absolutely no text, letters, numbers, signs, logos, "
           "watermarks, arrows or circles")
 STYLE_NAME = "impact"
 
