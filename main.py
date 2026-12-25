@@ -68,7 +68,8 @@ NO_REPEAT = 600  # a clip can return only after this many other clips
 def add_clips(scenes):
     key = os.getenv("PIXABAY_API_KEY")
     used = json.loads(USED.read_text()) if USED.exists() else []
-    if not key: return used
+    # Random stock videos did not match the story (a green summer forest in a snow story), so they are off.
+    if not key or os.getenv("CLIPS") != "on": return used
     recent, found = set(used[-NO_REPEAT:]), {}
     for i, s in enumerate(scenes):
         q = (s.get("clip") or "").strip().lower()
@@ -97,11 +98,13 @@ ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic 
 def ai_images(scenes, theme, script, hist=()):
     import thumbs
     hero = (script.get("hero") or "").strip()
-    jobs = [(i, f"{p}. {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
+    setting = (script.get("setting") or "").strip().rstrip(".")
+    match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
+    jobs = [(i, f"{p}.{match} {ART[theme % 6]}, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
     tj = []
     try: tj = thumbs.jobs(script, list(hist)) if (script.get("thumb_prompts") or script.get("thumb_prompt")) else []
     except Exception as e: print("thumbnail prompts skipped:", e)
-    jobs += [(("t", lab), p) for lab, p in tj]
+    jobs += [(("t", lab), p + match) for lab, p in tj]
     got = {}
     try:
         import images
@@ -163,7 +166,7 @@ def _backup_text(prompt):
     prompt = prompt[:26000] if len(prompt) > 26000 else prompt     # free plans accept fewer tokens per minute
     tries = []
     if os.getenv("GROQ_API_KEY"):
-        for m in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"):
+        for m in ("openai/gpt-oss-120b", "openai/gpt-oss-20b"):
             tries.append(("https://api.groq.com/openai/v1/chat/completions", os.environ["GROQ_API_KEY"], m))
     if os.getenv("OPENROUTER_API_KEY"):
         for m in ("meta-llama/llama-3.3-70b-instruct:free", "openai/gpt-oss-120b:free", "openrouter/free"):
@@ -216,6 +219,15 @@ WORDS = int(os.getenv("VIDEO_WORDS") or 2100)     # 2100 words is about 15 minut
 
 def word_count(s): return sum(len(x.get("say", "").split()) for x in s.get("scenes", []))
 
+def once_each(scenes, key, gap=3):
+    """A big stamp or word is shown only once in the video, and never in scenes close together."""
+    seen, last = set(), -gap
+    for i, x in enumerate(scenes):
+        v = str(x.get(key) or "").strip()
+        norm = re.sub(r"\W+", "", v.lower())
+        if v and (norm in seen or i - last < gap): x[key] = ""
+        elif v: seen.add(norm); last = i
+
 def write_script(hist):
     import topics, seo, learn
     used = [h.get("wiki") for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
@@ -254,11 +266,12 @@ No gore.
 {learn.notes(hist)}
 Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the comment question",
 "hero": "if one person is central to the story: fixed visual description (age, face, hair, clothing, era) under 40 words, else empty",
+"setting": "the season, weather, landscape, country and year that every picture of this story must match, under 20 words",
 "mood": "one of: dark, epic, sad, mystery", "playlist": "one of: {', '.join(PLAYLISTS)}",
 "thumb_text": "2-3 BIG curiosity words in Latin letters", "thumb_sub": "1-3 word label",
 "thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face or one striking object with strong emotion or danger, second = a huge dramatic wide scene with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
 "shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars"}}, "3 different parts in total"],
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "a year, date or number from this scene, else empty", "chapter": "short chapter title if a new part starts here, else empty",
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 5, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
 "images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
@@ -275,6 +288,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
             if word_count(r) > word_count(s): s = r
         except Exception as e: print("longer script failed, keeping the first:", type(e).__name__)
     print("SCRIPT:", word_count(s), "words,", len(s["scenes"]), "scenes")
+    once_each(s["scenes"], "stat"); once_each(s["scenes"], "overlay", 2)
     s["wiki"], s["mode"] = wiki or f"legend: {s.get('title', '')}", mode
     if legend:
         s["playlist"], s["thumb_sub"] = "Legends and Folk Tales", "LEGEND"

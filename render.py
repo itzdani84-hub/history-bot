@@ -6,6 +6,7 @@ from pathlib import Path
 OUT = Path("out")
 CLIP_FPS = 24
 TARGET_FPS, MIN_FPS = 24, 15
+MAX_STILL = 4.5              # seconds a picture may stay before the framing changes
 RENDER_MINUTES = 50          # if filming would take longer than this, use fewer frames per second
 
 
@@ -25,6 +26,11 @@ def _open(browser, scenes, theme, size, short):
         if fr and (l < len(fr) / CLIP_FPS or not shots): seq, k = fr, int(l * CLIP_FPS)
         else: seq, k = shots, int(l / d * len(shots or [1]))
         if seq: page.evaluate("u => window.clip(u)", seq[min(k, len(seq) - 1)])
+        close = False
+        if not short and shots and seq is shots:               # each picture: wide first, closer after about 4 seconds
+            hold = d / len(shots)
+            close = hold > MAX_STILL and (l % hold) > hold / 2
+        page.evaluate("on => window.punch(on)", close)
         return base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])
     return page, shoot
 
