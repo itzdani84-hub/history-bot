@@ -518,7 +518,7 @@ if __name__ == "__main__":
     count = int(os.getenv("SHORTS") or 3)
     if PREVIEW: count = min(count, 1)
     up = os.getenv("UPLOAD", "true") == "true"
-    vid, short_ids, made = None, [], []
+    vid, short_ids, made, shared = None, [], [], []
     if up:
         vid = upload(script)
         hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
@@ -535,8 +535,14 @@ if __name__ == "__main__":
         short_ids = upload_shorts(yt, made, vid, script)
         extras.add_captions(yt, vid, sc, CHANNEL)
         extras.add_to_playlist(yt, vid, script.get("playlist"))
+        import social
+        tags = " ".join(script.get("hashtags", [])[:4])
+        for m in made: m["caption"] = "\n\n".join(x for x in (m["title"], m["hook"], LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "", tags) if x)
+        shared = social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
+                              [publish_time(h) for h in (2, 7, 24)], publish_time())
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"
            f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min\nShorts: {len(made)} made, {len(short_ids)} uploaded")
     if vid: msg += f"\nhttps://youtu.be/{vid}"
     if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
+    if shared: msg += "\n\n" + "\n".join(shared)
     tg_send(msg, photo=OUT / "thumb.jpg", video=OUT / "reel.mp4")
