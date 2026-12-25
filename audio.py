@@ -16,6 +16,8 @@ def events(scenes):
         if not name and s.get("chapter") and i > 0: name = "whoosh"   # new chapter
         if name:
             ev.append((max(s["start"] - sfx.LEAD.get(name, 0.3 if name == "whoosh" else 0.0), 0.0), name, sfx.EFFECTS[name][1]))
+        elif i > 0:                                                   # soft swish on every other scene change
+            ev.append((max(s["start"] - 0.3, 0.0), "whoosh", 0.16))
     return ev
 
 
