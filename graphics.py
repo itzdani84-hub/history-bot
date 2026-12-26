@@ -53,6 +53,7 @@ def prepare(script):
 
 
 HOLD = {"fast": 1.7, "normal": 2.5, "slow": 4.5}      # seconds before the framing changes
+LEAST = {"fast": 1.2, "normal": 2.0, "slow": 3.2}     # a picture is never shorter than about this, so a short scene uses fewer pictures
 
 
 def beats(s, short=False, fps=24):
@@ -66,8 +67,9 @@ def beats(s, short=False, fps=24):
         if clip >= d - 0.5 or not shots: return out        # the clip fills the scene, its last picture is held
         shots = shots[1:] or shots                         # the clip began with the first picture, so go on with the next one
     if not shots: return out
-    rest, m = d - clip, len(shots)
     pace = s.get("pace") if s.get("pace") in HOLD else "normal"
+    rest = d - clip
+    shots = shots[:max(1, int(rest / LEAST[pace]))]; m = len(shots)
     n = max(m, round(rest / HOLD[pace]), 1)
     for b in range(n):
         if pace == "fast": k, view = b % m, b // m % 3              # jump between the pictures

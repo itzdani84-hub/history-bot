@@ -93,6 +93,7 @@ def add_clips(scenes):
         print("clip", q, "->", "added" if "frames" in s else "kept picture")
     return used
 
+PICTURES = 3     # for every scene
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
 def ai_images(scenes, theme, script, hist=(), tall=()):
@@ -101,9 +102,9 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
     hero = (script.get("hero") or "").strip()
     setting = (script.get("setting") or "").strip().rstrip(".")
     match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
-    jobs = [(i, f"{p}.{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
+    jobs = [(i, f"{p}.{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:PICTURES]]
     jobs += [(("tall", i), f"{p}.{match} {ART[theme % 6]}, vertical composition for a phone screen, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
-             for i in sorted(tall) for p in (scenes[i].get("images") or [])[:2]]
+             for i in sorted(tall) for p in (scenes[i].get("images") or [])[:PICTURES]]
     tj = []
     try: tj = thumbs.jobs(script, list(hist)) if (script.get("thumb_prompts") or script.get("thumb_prompt")) else []
     except Exception as e: print("thumbnail prompts skipped:", e)
@@ -345,7 +346,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
 "pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 3, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
-"images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
 {ending_source}"""
     def ask():
