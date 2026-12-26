@@ -590,7 +590,11 @@ if __name__ == "__main__":
     update_stats(hist)
     learn_from_results(hist)
     script = write_script(hist)
-    if PREVIEW: script["scenes"] = script["scenes"][:9]          # the cold open, the title card and a little of the story
+    if PREVIEW:                                                  # the cold open, the title card, a little of the story, and up to 2 later scenes that show the graphics
+        later = script["scenes"][9:]
+        show = [next((x for x in later if x.get(k)), None) for k in ("map", "tl", "counter")]
+        keep = {id(x) for x in show[:2] + ([] if all(show[:2]) else show[2:]) if x}
+        script["scenes"] = script["scenes"][:9] + [x for x in later if id(x) in keep]
     theme = BRAND_THEME
     STYLE = len(hist) % 6
     count = int(os.getenv("SHORTS") or 3)
