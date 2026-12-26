@@ -20,7 +20,18 @@ jobs:
         with: {python-version: "3.12"}
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-color-emoji
       - run: pip install -r requirements.txt && playwright install --with-deps chromium
-      - run: python main.py
+      - run: |
+          python - <<'PY'
+          import main, extras
+          VID = "1zBtkYG3ERk"
+          yt = main.youtube()
+          assert yt.videos().list(part="snippet", id=VID).execute()["items"][0]["snippet"]["title"].startswith("Southern Airways")
+          lists = yt.playlists().list(part="snippet,contentDetails", mine=True, maxResults=50).execute()["items"]
+          for p in lists: print("RESULT list:", p["snippet"]["title"], "| made", p["snippet"]["publishedAt"], "| videos", p["contentDetails"]["itemCount"])
+          new = [p["snippet"]["title"] for p in lists if "2026-12-26T18:3" <= p["snippet"]["publishedAt"] <= "2026-12-26T18:48"]
+          name = new[0] if len(new) == 1 else "Disasters"
+          print("RESULT", name, extras.add_to_playlist(yt, VID, name))
+          PY
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -45,12 +56,3 @@ jobs:
           PREVIEW: ${{ github.event.inputs.preview }}
           CHANNEL: ${{ github.event.inputs.channel || (github.event.schedule == '47 9 * * *' && 'hi' || 'en') }}
           UPLOAD: ${{ github.event.inputs.upload || 'true' }}
-      - uses: actions/upload-artifact@v4
-        if: always()        # keep the video even when the upload fails
-        with: {name: reel, path: "out/reel.mp4\nout/thumb.jpg\nout/short?.mp4", if-no-files-found: ignore}
-      - if: always()
-        run: |
-          if ls history_*.json; then
-            git config user.name bot && git config user.email bot@users.noreply.github.com
-            git add history_*.json && (git add used_clips.json 2>/dev/null || true) && (git add social_queue 2>/dev/null || true) && (git diff --cached --quiet || (git commit -m history && git pull --rebase && git push))
-          fi
