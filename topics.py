@@ -3,7 +3,8 @@
    trending Wikipedia pages, fresh news headlines, 'on this day' anniversaries and a built-in bank of proven stories.
 2. Check every title really exists on Wikipedia with enough text, measure real demand (Wikipedia page views of the last year).
 3. Rank: Gemini story score + proven demand. Cycle: normally evergreen stories, every 3rd video prefers a recent incident,
-   a truly breaking story (urgency 9-10) jumps the queue."""
+   a truly breaking story (urgency 9-10) jumps the queue.
+4. Mix: evergreen stories take turns, one famous, then one lesser-known but very gripping."""
 import datetime, json, math, re, urllib.parse
 import xml.etree.ElementTree as ET
 import requests
@@ -12,6 +13,7 @@ UA = {"User-Agent": "reel-bot/1.0 (personal video project)"}
 SKIP = ("Main_Page", "Special:", "Wikipedia:", "Portal:", "File:", "Help:", "Category:", "Template:", "Talk:", "User:", "Draft:")
 NEWS_QUERIES = ["plane crash", "shipwreck OR ferry sinking", "disaster", "explosion OR fire tragedy", "earthquake OR tsunami OR volcano",
                 "mystery solved OR discovered OR found", "rescue OR survivors", "historic discovery archaeologists"]
+FAMOUS = 500_000         # Wikipedia reads a year: from here on a story counts as famous
 MIN_EVERGREEN, MIN_NEWS = 12000, 3500   # a 10 minute video needs a long article
 
 # Rotating themes. Not only history: survival, mysteries, disasters, crime, exploration, engineering failures, nature.
@@ -164,12 +166,23 @@ Ideas: A) TRENDING Wikipedia pages (last 3 days): {trending}
 B) FRESH NEWS headlines (last 7 days): {news}
 C) ON THIS DAY: {anniv}
 D) EVERGREEN with proven huge audience, category "{category}".
-Rules: at least 3 "news" (recent real incident or discovery from A or B, only if suitable ones exist), at least 2 "anniversary", the rest "evergreen" (stories that already have millions of views on YouTube).
+Rules: at least 3 "news" (recent real incident or discovery from A or B, only if suitable ones exist), at least 2 "anniversary", the rest "evergreen" (a mix: famous stories that already have millions of views on YouTube, and at least 3 gripping lesser-known ones).
 ONLY accidents, disasters, crimes, survival, exploration, discoveries, mysteries, history. NO politics, elections, active wars, celebrity private life, sports results, products, gore.
 Never choose anything about: {used}
 Best performers on this channel so far: {best}
 Score 1-10: "score" = how gripping and shareable as an 8 minute story, "urgency" = how time-sensitive (10 = huge incident right now, 1 = timeless).
 Return JSON: {{"candidates": [{{"wiki": "exact English Wikipedia title", "kind": "news|anniversary|evergreen", "score": 1-10, "urgency": 1-10, "why": "one short sentence"}}]}}"""
+
+
+def evergreen_pick(rest, hist):
+    """Takes turns: a famous story, then a lesser-known one. If today's list has none of the wanted kind, the best story wins."""
+    last = next((h for h in reversed(hist) if h.get("mode", "history") == "history"), None)
+    want_famous = bool(last) and last.get("famous") is False               # older entries have no mark: they were all famous
+    if want_famous: good = [c for c in rest if c["views"] >= FAMOUS]
+    else:                                                                  # 0 views means the count failed, so it is not a sign of 'lesser-known'
+        good = sorted([c for c in rest if c["kind"] == "evergreen" and 0 < c["views"] < FAMOUS and c["score"] >= 8], key=lambda c: (-c["score"], -c["rank"]))
+    print("TURN:", "famous story" if want_famous else "lesser-known story", "" if good else "(none today, taking the best one)")
+    return (good or rest)[0]
 
 
 _HOT = {"trending": [], "news": []}
@@ -253,7 +266,8 @@ def choose(gemini, gemini_search, hist, taken_all, n):
     breaking = [c for c in news_c if c["urgency"] >= 9 and c["score"] >= 7]
     if breaking and not recent_news: pick, mode = breaking[0], "news"
     elif n % 3 == 2 and news_c and news_c[0]["score"] >= 6: pick, mode = news_c[0], "news"
-    elif rest: pick, mode = rest[0], "history"
+    elif rest: pick, mode = evergreen_pick(rest, hist), "history"
     else: pick, mode = news_c[0], "news"
     print(f"PICKED [{mode}]: {pick['wiki']} | {pick['views']:,} reads/yr | {pick['why']} | {pick['proof']}")
-    return {"wiki": pick["wiki"], "source": pick["source"], "mode": mode, "why": pick["why"], "proof": pick["proof"]}
+    return {"wiki": pick["wiki"], "source": pick["source"], "mode": mode, "why": pick["why"], "proof": pick["proof"],
+            "famous": pick["views"] >= FAMOUS if pick["views"] else None}

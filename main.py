@@ -132,13 +132,17 @@ def ai_images(scenes, theme, script, hist=()):
     return any(s.get("shots") for s in scenes)
 
 def update_stats(hist):
-    ids = [h["id"] for h in hist if h.get("id")][-50:]
-    if not ids or not os.getenv("YT_REFRESH_TOKEN"): return
+    films = [h for h in hist if h.get("id")][-50:]
+    films += [x for h in hist[-30:] for x in h.get("shorts", [])]          # each Short is counted like a video
+    if not films or not os.getenv("YT_REFRESH_TOKEN"): return
     try:
-        items = youtube().videos().list(part="statistics", id=",".join(ids)).execute()["items"]
-        views = {i["id"]: int(i["statistics"].get("viewCount", 0)) for i in items}
-        for h in hist:
-            if h.get("id") in views: h["views"] = views[h["id"]]
+        yt = youtube()
+        for i in range(0, len(films), 50):                                 # YouTube answers for 50 videos at a time
+            part = films[i:i + 50]
+            items = yt.videos().list(part="statistics", id=",".join(x["id"] for x in part)).execute()["items"]
+            views = {v["id"]: int(v["statistics"].get("viewCount", 0)) for v in items}
+            for x in part:
+                if x["id"] in views: x["views"] = views[x["id"]]
     except Exception as e: print("stats skipped:", e)
 
 GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
@@ -219,6 +223,28 @@ WORDS = int(os.getenv("VIDEO_WORDS") or 2100)     # 2100 words is about 15 minut
 
 def word_count(s): return sum(len(x.get("say", "").split()) for x in s.get("scenes", []))
 
+def right_length(s): return WORDS * 0.9 <= word_count(s) <= WORDS * 1.1      # within 10% of the wanted length
+
+def fix_length(s, prompt, tries=2):
+    """The writer often misses the length (2953 words came back as a 21 minute video). It is shown its own draft and asked
+    to shorten or lengthen it. The version closest to the wanted length is kept."""
+    best = s
+    for _ in range(tries):
+        if right_length(best): break
+        have, scenes = word_count(best), len(best["scenes"])
+        long = have > WORDS
+        print("script too", "long:" if long else "short:", have, "words, asking for", WORDS)
+        how = (f"Cut about {have - WORDS} words: merge or drop the least important details, but keep every chapter, the ending and the comment question." if long else
+               f"Add about {WORDS - have} words: more real detail in every chapter and new scenes where needed, not filler.")
+        draft = json.dumps(best, ensure_ascii=False)
+        try:
+            r = gemini(prompt + f"\n\nYOUR DRAFT:\n{draft}\n\nThis draft has {have} words of narration (\"say\") in {scenes} scenes. It must have about {WORDS}. {how} "
+                       f"Use about {WORDS // 23} scenes of about 23 words each. Return the complete corrected JSON in the same format, with the scene numbers in \"shorts\" matching the new scenes.")
+            r = r[0] if isinstance(r, list) else r
+            if r.get("scenes") and abs(word_count(r) - WORDS) < abs(word_count(best) - WORDS): best = r
+        except Exception as e: print("length fix failed, keeping the best so far:", type(e).__name__)
+    return best
+
 def once_each(scenes, key, gap=3):
     """A big stamp or word is shown only once in the video, and never in scenes close together."""
     seen, last = set(), -gap
@@ -279,17 +305,11 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
     def ask():
         r = gemini(prompt)
         return r[0] if isinstance(r, list) else r
-    s = ask()
-    if word_count(s) < WORDS * 0.9:
-        print("script too short:", word_count(s), "words, asking again")
-        try:
-            r = gemini(prompt + f"\nYour last attempt had only {word_count(s)} words. Write at least {WORDS} words this time, with more real detail, not filler.")
-            r = r[0] if isinstance(r, list) else r
-            if word_count(r) > word_count(s): s = r
-        except Exception as e: print("longer script failed, keeping the first:", type(e).__name__)
+    s = fix_length(ask(), prompt)
     print("SCRIPT:", word_count(s), "words,", len(s["scenes"]), "scenes")
     once_each(s["scenes"], "stat"); once_each(s["scenes"], "overlay", 2)
     s["wiki"], s["mode"] = wiki or f"legend: {s.get('title', '')}", mode
+    s["famous"] = pick.get("famous")
     if legend:
         s["playlist"], s["thumb_sub"] = "Legends and Folk Tales", "LEGEND"
         for x in s["scenes"]: x["map"], x["stat"] = None, ""
@@ -436,6 +456,7 @@ def upload_shorts(yt, made, long_id, script):
             body = {"snippet": {"title": title, "description": desc, "tags": script["tags"][:15], "categoryId": "27"},
                     "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
             ids.append(send_video(yt, m["path"], body, later)); print("short uploaded:", ids[-1])
+            m["id"] = ids[-1]
             if m.get("thumb"): short_thumbnail(yt, ids[-1], m["thumb"])
         except Exception as e: print(f"short {n + 1} upload failed:", str(e)[:200])
     return ids
@@ -536,7 +557,7 @@ if __name__ == "__main__":
     vid, short_ids, made, shared = None, [], [], []
     if up:
         vid = upload(script)
-        hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
+        hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "famous": script.get("famous"), "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
                      "date": datetime.date.today().isoformat(), "id": vid, "length": round(total),
                      "marks": [(round(s["start"]), s["say"][:80]) for s in sc]})
         for h in hist[:-30]: h.pop("marks", None)
@@ -548,6 +569,8 @@ if __name__ == "__main__":
     if up:
         yt = youtube()
         short_ids = upload_shorts(yt, made, vid, script)
+        hist[-1]["shorts"] = [{"id": m["id"], "title": m["title"], "hook": m["hook"]} for m in made if m.get("id")]
+        save_history(hist)                                       # so the next runs can learn which Shorts work
         extras.add_captions(yt, vid, sc, CHANNEL)
         extras.add_to_playlist(yt, vid, script.get("playlist"))
         import social
