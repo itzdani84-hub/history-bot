@@ -156,7 +156,7 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
             kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
             args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t") for i, p in jobs]
             first = {}
-            for n, ((i, _), a, data) in enumerate(zip(jobs, args, flux.make.starmap(args, return_exceptions=True))):
+            for n, ((i, _), a, data) in enumerate(zip(jobs, args, list(flux.make.starmap(args, return_exceptions=True)))):
                 data, depth = data if isinstance(data, tuple) else (data, None)
                 if not isinstance(data, bytes): continue
                 if kind(i) == "t": got[i[1]] = data; continue
