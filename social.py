@@ -110,28 +110,54 @@ def pending():
     return out
 
 
-def instagram_file(path):
+def instagram_file(path, width):
     """The packing Instagram accepted in testing: no edit lists, 128k sound, closed groups, index first."""
     import imageio_ffmpeg
-    out = str(path)[:-4] + "_instagram.mp4"
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(path), "-c:v", "libx264", "-preset", "veryfast",
+    out = f"{str(path)[:-4]}_instagram{width}.mp4"
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(path), "-vf", f"scale={width}:-2", "-c:v", "libx264", "-preset", "veryfast",
                     "-pix_fmt", "yuv420p", "-r", "24", "-g", "48", "-bf", "0", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
                     "-movflags", "+faststart", "-use_editlist", "0", out], check=True)
     return out
 
 
-def instagram_reel(user, token, path, caption):
-    auth = {"Authorization": f"OAuth {token}"}
+def instagram_upload(user, auth, path, caption):
+    """Sends one copy. Returns its id once Instagram has it ready. Nothing is posted here, so trying again is safe."""
     box = check(requests.post(f"{GRAPH}/{user}/media", headers=auth, timeout=60, data={"media_type": "REELS", "upload_type": "resumable", "caption": caption}))
     with open(path, "rb") as f:
-        check(requests.post(box["uri"], data=f, timeout=900, headers={**auth, "offset": "0", "file_size": str(os.path.getsize(path))}))
-    for _ in range(60):
+        sent = requests.post(box["uri"], data=f, timeout=900, headers={**auth, "offset": "0", "file_size": str(os.path.getsize(path))})
+    # Instagram answers "ProcessingFailedError" when it needs more than about 30 seconds, yet sometimes finishes just after.
+    end = time.time() + (600 if sent.ok else 45)
+    while True:
         r = check(requests.get(f"{GRAPH}/{box['id']}", headers=auth, timeout=60, params={"fields": "status_code,status"}))
-        if r["status_code"] == "FINISHED": break
-        if r["status_code"] == "ERROR": raise RuntimeError(f"Instagram could not process the video: {r.get('status')}")
-        time.sleep(10)
-    else: raise RuntimeError("Instagram processing timed out")
-    check(requests.post(f"{GRAPH}/{user}/media_publish", headers=auth, timeout=60, data={"creation_id": box["id"]}))
+        if r["status_code"] == "FINISHED": return box["id"]
+        if (r["status_code"] == "ERROR" and sent.ok) or time.time() > end:
+            raise RuntimeError(f"{sent.status_code} {'' if sent.ok else sent.text[:150]} {r.get('status')}")
+        time.sleep(5)
+
+
+def instagram_publish(user, auth, box):
+    """The only step that posts. Sent once: after an unclear answer it asks whether the post went out, so it cannot post twice."""
+    try: check(requests.post(f"{GRAPH}/{user}/media_publish", headers=auth, timeout=120, data={"creation_id": box}))
+    except Exception as e:
+        time.sleep(15)
+        r = requests.get(f"{GRAPH}/{box}", headers=auth, timeout=60, params={"fields": "status_code"})
+        if not (r.ok and r.json().get("status_code") == "PUBLISHED"): raise RuntimeError(f"Instagram did not post it: {str(e)[:200]}")
+
+
+INSTAGRAM_WIDTHS = (1080, 1080, 720, 720, 540, 540, 540)     # best picture first; in testing 540 was accepted every time
+
+
+def instagram_reel(user, token, path, caption):
+    auth, copies, problem = {"Authorization": f"OAuth {token}"}, {}, None
+    for width in INSTAGRAM_WIDTHS:
+        try:
+            copies[width] = copies.get(width) or instagram_file(path, width)
+            box = instagram_upload(user, auth, copies[width], caption)
+        except Exception as e:
+            problem = str(e)[:200]; print(f"instagram: copy {width} wide not accepted, trying again:", problem, flush=True); continue
+        print(f"instagram: accepted the copy {width} wide", flush=True)
+        return instagram_publish(user, auth, box)
+    raise RuntimeError(f"Instagram refused every copy: {problem}")
 
 
 def fetch(run):
@@ -150,7 +176,7 @@ def post_due():
         if not (token and ig): continue
         try:
             path = next(fetch(data["run"]).rglob(item["file"]))
-            instagram_reel(ig, token, instagram_file(path), item["caption"])
+            instagram_reel(ig, token, path, item["caption"])
             item["done"] = "posted"; posted.add(data["channel"]); print("posted", item["file"], "from run", data["run"])
             news = (f"✅ Instagram ({data['channel']}): posted\n\n{item['caption']}")
         except Exception as e:

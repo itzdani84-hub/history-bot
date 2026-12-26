@@ -116,7 +116,7 @@ window.seek=t=>{
  let k=0;if(s.wt&&s.wt.length===words.length){while(k+1<words.length&&s.wt[k+1]<=l+.04)k++}
  else{const q=Math.min(l/Math.max(d-.3,.5),.999)*len;while(k+1<words.length&&starts[k+1]<=q)k++}
  const G=7,g=Math.floor(k/G);if(g!==part){part=g;$('cap').replaceChildren(...words.slice(g*G,g*G+G).map(w=>Object.assign(document.createElement('span'),{textContent:w})))}
- [...$('cap').children].forEach((c,j)=>c.className=g*G+j<k?'done':g*G+j===k?'on':'');
+ [...$('cap').children].forEach((c,j)=>c.className=V||g*G+j<k?'done':g*G+j===k?'on':'');
  const p=cl(l/d),e=ease(l/(CAPS||V?.6:.35)),zoom={fast:.22,slow:.08}[s.pace]||.16,move=[`scale(${1.04+p*zoom})`,`scale(${1.04+zoom-p*zoom})`,`scale(1.18) translateX(${p*100-50}px)`,`scale(1.18) translateX(${50-p*100}px)`,`scale(1.18) translateY(${40-p*80}px)`];
  $('pic').style.transform=move[v%5];
  const f=$('frame').style,tr=!V&&!CAPS?[0,2,1,2,3,5,2,4][v%8]:[[0,1,2,3,4,5],[5,2,0],[3,0],[0],[2,1,5],[1,3,4]][st][v%[6,3,2,1,3,3][st]];f.opacity=1;f.clipPath='none';f.transform=`rotate(${v%5==4&&!(V&&s.full)?-2+p*3:0}deg)`;
