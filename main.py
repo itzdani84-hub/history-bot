@@ -372,7 +372,7 @@ def set_thumbnail(yt, vid):
     from googleapiclient.http import MediaFileUpload
     path = OUT/"thumb.jpg"
     if not path.exists(): print("THUMBNAIL: no file was made"); return False
-    note = ""
+    note, ok = "", False
     for attempt in range(4):
         try:
             yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(path), mimetype="image/jpeg")).execute()
@@ -383,7 +383,6 @@ def set_thumbnail(yt, vid):
             print(f"THUMBNAIL attempt {attempt + 1} failed: HTTP {code} {body}")
             if code == 403 and "custom" in body.lower(): break          # waiting will not fix a missing permission
             time.sleep(25 * (attempt + 1))
-    else: ok = False
     if not ok:
         note = ("THUMBNAIL NOT UPLOADED. Download it from this run's Artifacts and set it by hand. Most common reason: the YouTube channel is not phone-verified "
                 "(youtube.com/verify; custom thumbnails can take up to 24 hours to switch on after verifying).")
@@ -448,7 +447,7 @@ def upload(s):
     yt = youtube()
     vid = send_video(yt, OUT/"reel.mp4", body)
     time.sleep(20)
-    set_thumbnail(yt, vid)
+    s["thumb_ok"] = set_thumbnail(yt, vid)
     return vid
 
 # ---------- Telegram: a message on EVERY run (success or failure) ----------
@@ -559,6 +558,7 @@ if __name__ == "__main__":
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"
            f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min\nShorts: {len(made)} made, {len(short_ids)} uploaded")
     if vid: msg += f"\nhttps://youtu.be/{vid}"
+    if vid and not script.get("thumb_ok"): msg += "\n⚠️ YouTube refused the thumbnail. Check youtube.com/verify, then set it by hand."
     if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
     if shared: msg += "\n\n" + "\n".join(shared)
     tg_send(msg, photo=OUT / "thumb.jpg", video=OUT / "reel.mp4")
