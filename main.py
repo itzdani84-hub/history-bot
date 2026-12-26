@@ -225,25 +225,60 @@ def word_count(s): return sum(len(x.get("say", "").split()) for x in s.get("scen
 
 def right_length(s): return WORDS * 0.9 <= word_count(s) <= WORDS * 1.1      # within 10% of the wanted length
 
-def fix_length(s, prompt, tries=2):
-    """The writer often misses the length (2953 words came back as a 21 minute video). It is shown its own draft and asked
-    to shorten or lengthen it. The version closest to the wanted length is kept."""
-    best = s
+def rearrange(s, order):
+    """Puts the scenes in a new order (some dropped, some new) and corrects the scene numbers that point to them."""
+    where = {id(x): i for i, x in enumerate(order)}
+    new = []                                                 # old number -> new number; a dropped scene points to the next one that stayed
+    for i, x in enumerate(s["scenes"]):
+        new.append(next((where[id(y)] for y in s["scenes"][i:] if id(y) in where), len(order) - 1) + 1)
+    def move(d, key):
+        try: d[key] = new[min(max(int(d[key]), 1), len(new)) - 1]
+        except (KeyError, TypeError, ValueError): pass
+    for d in s.get("shorts") or []:
+        if isinstance(d, dict): move(d, "from"); move(d, "to")
+    for d in s.get("timeline") or []:
+        if isinstance(d, dict): move(d, "scene")
+    s["scenes"] = order
+
+def fix_length(s, prompt, tries=3):
+    """The writer often misses the length (2953 words became a 21 minute video), and rewriting everything overshoots the other way.
+    So whole scenes are removed or added, and the program does the counting."""
     for _ in range(tries):
-        if right_length(best): break
-        have, scenes = word_count(best), len(best["scenes"])
-        long = have > WORDS
-        print("script too", "long:" if long else "short:", have, "words, asking for", WORDS)
-        how = (f"Cut about {have - WORDS} words: merge or drop the least important details, but keep every chapter, the ending and the comment question." if long else
-               f"Add about {WORDS - have} words: more real detail in every chapter and new scenes where needed, not filler.")
-        draft = json.dumps(best, ensure_ascii=False)
+        if right_length(s): break
+        have, scenes = word_count(s), s["scenes"]
+        size = lambda x: len(str(x.get("say", "")).split())
+        numbered = "\n".join(f"{i}. [{size(x)} words] {x.get('say', '')}" for i, x in enumerate(scenes, 1))
+        print("script too", "long:" if have > WORDS else "short:", have, "words, wanted", WORDS)
         try:
-            r = gemini(prompt + f"\n\nYOUR DRAFT:\n{draft}\n\nThis draft has {have} words of narration (\"say\") in {scenes} scenes. It must have about {WORDS}. {how} "
-                       f"Use about {WORDS // 23} scenes of about 23 words each. Return the complete corrected JSON in the same format, with the scene numbers in \"shorts\" matching the new scenes.")
-            r = r[0] if isinstance(r, list) else r
-            if r.get("scenes") and abs(word_count(r) - WORDS) < abs(word_count(best) - WORDS): best = r
-        except Exception as e: print("length fix failed, keeping the best so far:", type(e).__name__)
-    return best
+            if have > WORDS:
+                r = gemini(f"This is the narration of a video, scene by scene. It is {have - WORDS} words too long.\nChoose scenes to delete, the least important first, with at least {have - WORDS + 150} words together. "
+                           "Never the opening (scenes 1 to 6), the last 3 scenes, a turning point, or a scene that later scenes need to make sense. Side details and repeated points go first.\n"
+                           'Where a neighbour no longer reads naturally after a deletion, give its corrected text in the same language and script, about as long as before.\n'
+                           f'Return JSON: {{"delete": [scene numbers], "repair": [{{"scene": number, "say": "...", "caption": "{LANGS[CHANNEL]["caption"]}"}}]}}\n\n{numbered}')
+                r = r[0] if isinstance(r, list) and r and isinstance(r[0], dict) else r
+                gone = set()
+                for n in r["delete"]:
+                    i = int(n) - 1
+                    if have <= WORDS * 1.03: break
+                    if 6 <= i < len(scenes) - 3 and i not in gone and have - size(scenes[i]) >= WORDS * 0.93: gone.add(i); have -= size(scenes[i])
+                for x in r.get("repair") or []:
+                    i = int(x["scene"]) - 1
+                    if 0 <= i < len(scenes) and i not in gone and x.get("say") and x.get("caption") and size(x) <= size(scenes[i]) + 6: scenes[i].update(say=x["say"], caption=x["caption"])
+                rearrange(s, [x for i, x in enumerate(scenes) if i not in gone])
+            else:
+                need = WORDS - have
+                r = gemini(prompt + f"\n\nTHE SCRIPT SO FAR ({have} words):\n{numbered}\n\nIt is {need} words too short. Do NOT return the script again. Write only about {max(1, round(need / 23))} NEW scenes of about 23 words each, "
+                           "with real detail that is not told yet, spread over the story, that fit between the scenes above. None before scene 6 and none after the third last scene.\n"
+                           'Return JSON: {"add": [{"after": number of the scene above that it follows, "scene": {one scene in exactly the format described before}}]}')
+                r = r[0] if isinstance(r, list) and r and isinstance(r[0], dict) and "add" in r[0] else r
+                extra = {}
+                for x in r["add"] if isinstance(r, dict) else r:
+                    n, new = min(max(int(x["after"]), 6), len(scenes) - 3), x["scene"]
+                    if not new.get("say") or have + size(new) > WORDS * 1.07: continue
+                    new.setdefault("caption", new["say"]); extra.setdefault(n, []).append(new); have += size(new)
+                rearrange(s, [y for i, x in enumerate(scenes, 1) for y in [x] + extra.get(i, [])])
+        except Exception as e: print("length fix failed, trying again:", type(e).__name__, str(e)[:120])
+    return s
 
 def once_each(scenes, key, gap=3):
     """A big stamp or word is shown only once in the video, and never in scenes close together."""

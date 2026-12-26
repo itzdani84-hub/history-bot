@@ -180,7 +180,7 @@ def evergreen_pick(rest, hist):
     want_famous = bool(last) and last.get("famous") is False               # older entries have no mark: they were all famous
     if want_famous: good = [c for c in rest if c["views"] >= FAMOUS]
     else:                                                                  # 0 views means the count failed, so it is not a sign of 'lesser-known'
-        good = sorted([c for c in rest if c["kind"] == "evergreen" and 0 < c["views"] < FAMOUS and c["score"] >= 8], key=lambda c: (-c["score"], -c["rank"]))
+        good = sorted([c for c in rest if c["kind"] == "evergreen" and 0 < c["views"] < FAMOUS and c["score"] >= 7], key=lambda c: (-c["score"], -c["rank"]))
     print("TURN:", "famous story" if want_famous else "lesser-known story", "" if good else "(none today, taking the best one)")
     return (good or rest)[0]
 
@@ -203,7 +203,8 @@ def collect(gemini, gemini_search, category, used_text, best):
         print("web research skipped:", repr(e)[:140])
     # 2) shortlist from trending/news/anniversaries
     try:
-        got = gemini(shortlist_prompt(category, used_text, best, trending[:80], news[:50], anniv))["candidates"]
+        got = gemini(shortlist_prompt(category, used_text, best, trending[:80], news[:50], anniv))
+        got = got["candidates"] if isinstance(got, dict) else got[0]["candidates"] if got and "candidates" in got[0] else got      # sometimes only the list comes back
         for c in got: c["src"] = "shortlist"
         cands += got; print("shortlist candidates:", len(got))
     except SystemExit:
