@@ -27,6 +27,8 @@ jobs:
           IG_USER_ID_HI: ${{ secrets.IG_USER_ID_HI }}
           FB_PAGE_TOKEN_EN: ${{ secrets.FB_PAGE_TOKEN_EN }}
           IG_USER_ID_EN: ${{ secrets.IG_USER_ID_EN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - if: always() && steps.q.outputs.work == 'yes'
         run: |
           git config user.name bot && git config user.email bot@users.noreply.github.com

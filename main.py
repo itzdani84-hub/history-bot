@@ -472,34 +472,12 @@ def upload(s):
     return vid
 
 # ---------- Telegram: a message on EVERY run (success or failure) ----------
-def tg_send(text="", photo=None, video=None):
-    tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
-    if not tok or not chat: print("telegram: secrets not set, skipped"); return
-    base = f"https://api.telegram.org/bot{tok}/"
-    try:
-        if text: requests.post(base + "sendMessage", data={"chat_id": chat, "text": text[:4000], "disable_web_page_preview": True}, timeout=60)
-        if photo and Path(photo).exists():
-            requests.post(base + "sendPhoto", data={"chat_id": chat}, files={"photo": open(photo, "rb")}, timeout=120)
-        if video and Path(video).exists():
-            v = Path(video)
-            if v.stat().st_size > 48_000_000:      # Telegram bots accept up to 50 MB: make a lighter copy
-                dur = float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(v)).strip() or 60)
-                kb = int(44_000_000 * 8 / 1000 / max(dur, 1)) - 96
-                small = v.with_name("tg_small.mp4")
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-vf", "scale=-2:540", "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{max(kb, 200)}k",
-                                "-maxrate", f"{max(kb, 200)}k", "-bufsize", f"{max(kb, 200)*2}k", "-c:a", "aac", "-b:a", "96k", str(small)], check=True)
-                v = small
-            r = requests.post(base + "sendVideo", data={"chat_id": chat, "supports_streaming": "true"}, files={"video": open(v, "rb")}, timeout=600)
-            if not r.ok: print("telegram video:", r.status_code, r.text[:150])
-        print("telegram: sent")
-    except Exception as e:
-        print("telegram failed:", repr(e)[:150])
-
+import tg
 
 def _crash_hook(et, ev, tb):
     import traceback
     sys.__excepthook__(et, ev, tb)
-    tg_send(f"❌ reel-bot ({CHANNEL}) FAILED\n{et.__name__}: {str(ev)[:600]}", video=OUT / "reel.mp4")   # a finished video is never lost
+    tg.send(f"❌ reel-bot ({CHANNEL}) FAILED\n{et.__name__}: {str(ev)[:600]}", video=OUT / "reel.mp4")   # a finished video is never lost
 sys.excepthook = _crash_hook
 
 
@@ -571,12 +549,14 @@ if __name__ == "__main__":
         short_ids = upload_shorts(yt, made, vid, script)
         hist[-1]["shorts"] = [{"id": m["id"], "title": m["title"], "hook": m["hook"]} for m in made if m.get("id")]
         save_history(hist)                                       # so the next runs can learn which Shorts work
-        extras.add_captions(yt, vid, sc, CHANNEL)
-        extras.add_to_playlist(yt, vid, script.get("playlist"))
+        done = {"Subtitles": extras.add_captions(yt, vid, sc, CHANNEL)}
+        if script.get("playlist"): done[f"Playlist \"{script['playlist']}\""] = extras.add_to_playlist(yt, vid, script["playlist"])
         import social
-        tags = " ".join(script.get("hashtags", [])[:4])
-        for m in made: m["caption"] = "\n\n".join(x for x in (m["title"], m["hook"], LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "", tags) if x)
-        shared = social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
+    tags = " ".join(script.get("hashtags", [])[:4])
+    for m in made: m["caption"] = "\n\n".join(x for x in (m["title"], m["hook"], LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "", tags) if x)
+    if up:
+        shared = [f"{k}: {'OK' if ok else 'FAILED (the YouTube permission may be missing: SETUP_NEW.md, step 3)'}" for k, ok in done.items()]
+        shared += social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
                               [publish_time(h) for h in (2, 7, 24)], publish_time())
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"
            f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min\nShorts: {len(made)} made, {len(short_ids)} uploaded")
@@ -584,6 +564,4 @@ if __name__ == "__main__":
     if vid and not script.get("thumb_ok"): msg += "\n⚠️ YouTube refused the thumbnail. Check youtube.com/verify, then set it by hand."
     if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
     if shared: msg += "\n\n" + "\n".join(shared)
-    tg_send(msg, photo=OUT / "thumb.jpg", video=OUT / "reel.mp4")
-    for m in made:
-        if m.get("thumb"): tg_send(photo=m["thumb"])
+    tg.send_all(msg, script, made, OUT, CHANNEL)

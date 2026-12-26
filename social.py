@@ -142,6 +142,7 @@ def fetch(run):
 
 
 def post_due():
+    import tg
     failed, posted = [], set()
     for f, data, item in pending():
         if data["channel"] in posted: continue                 # never two at once on one account
@@ -151,10 +152,13 @@ def post_due():
             path = next(fetch(data["run"]).rglob(item["file"]))
             instagram_reel(ig, token, instagram_file(path), item["caption"])
             item["done"] = "posted"; posted.add(data["channel"]); print("posted", item["file"], "from run", data["run"])
+            news = (f"✅ Instagram ({data['channel']}): posted\n\n{item['caption']}")
         except Exception as e:
             item["tries"] += 1; failed.append(str(e)[:250]); print("FAILED:", failed[-1])
             if item["tries"] >= 3: item["done"] = "gave up"
+            news = (f"❌ Instagram ({data['channel']}): FAILED, {'giving up after 3 tries' if item.get('done') else 'will try again'}\n{failed[-1]}\n\n{item['caption']}")
         f.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+        tg.send(news)                                          # after saving: a slow Telegram can never cause a second post
     for f in QUEUE.glob("*.json"):
         if all(i.get("done") for i in json.loads(f.read_text())["items"]): f.unlink()
     if failed: sys.exit("Instagram failed: " + "; ".join(failed))
