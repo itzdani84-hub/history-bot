@@ -41,7 +41,6 @@ jobs:
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           VIDEO_WORDS: ${{ vars.VIDEO_WORDS }}
           CAPTIONS: ${{ vars.CAPTIONS }}
-          CLIPS_AI: ${{ vars.CLIPS_AI }}
           STORY: ${{ github.event.inputs.story }}
           PREVIEW: ${{ github.event.inputs.preview }}
           CHANNEL: ${{ github.event.inputs.channel || (github.event.schedule == '47 9 * * *' && 'hi' || 'en') }}

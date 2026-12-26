@@ -93,43 +93,6 @@ def add_clips(scenes):
         print("clip", q, "->", "added" if "frames" in s else "kept picture")
     return used
 
-CLIP_WAIT = 12 * 60     # seconds. If the moving clips are not ready by then (long queue), the still pictures are used as before
-
-def moving_clips(scenes, prompts):
-    """Two short moving shots for the opening. Any problem or a long queue only means that the scene keeps its still pictures."""
-    import images
-    todo = [i for i in (0, 2, 1, 3) if i < len(scenes) and scenes[i].get("shots") and i in prompts][:2]
-    if not todo or os.getenv("CLIPS_AI") == "off": return
-    calls, got, stop = [], {}, time.time() + CLIP_WAIT
-    try:
-        motion = images.Motion()
-        for i in todo:
-            move = str(scenes[i].get("motion") or "").strip() or "Natural movement of people, wind, smoke and light"
-            calls.append((i, motion.make.spawn(Path(scenes[i]["shots"][0].replace("file://", "")).read_bytes(), f"{prompts[i]} {move}. Slow steady cinematic camera, realistic motion.")))
-    except Exception as e: print("moving clips not started:", type(e).__name__, str(e)[:200])
-    for i, call in calls:
-        try:
-            src, d = OUT/f"motion{i}.mp4", OUT/f"motion{i}"; d.mkdir(exist_ok=True)
-            src.write_bytes(call.get(timeout=max(1, stop - time.time())))
-            sh("ffmpeg", "-y", "-i", str(src), "-an", "-vf", f"fps={CLIP_FPS},scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080", "-q:v", "3", str(d/"%05d.jpg"))
-            got[i] = sorted(d.glob("*.jpg"))
-        except Exception as e:
-            print(f"moving clip for scene {i + 1} skipped, still picture used:", type(e).__name__, str(e)[:200])
-            try: call.cancel()
-            except Exception: pass
-    got = {i: f for i, f in got.items() if len(f) >= CLIP_FPS}
-    if not got: return
-    bad = set()
-    try:                                                     # a last look: melted faces or bodies are worse than a still picture
-        order = sorted(got); pics = [got[i][k].read_bytes() for i in order for k in (len(got[i]) // 2, len(got[i]) - 1)]
-        r = gemini_vision(f"These are {len(pics)} frames from {len(order)} short video clips, 2 frames per clip in order. For each clip: ok = false only if people, faces, hands or objects are clearly "
-                          'deformed, melted or duplicated, or if there is text. Return JSON: {"clips": [{"i": 0, "ok": true}]}', pics)["clips"]
-        bad = {order[int(x["i"])] for x in r if x.get("ok") is False and 0 <= int(x["i"]) < len(order)}
-    except Exception as e: print("clip check skipped:", type(e).__name__)
-    for i, f in got.items():
-        if i not in bad: scenes[i]["frames"] = [x.resolve().as_uri() for x in f]
-    print("MOVING CLIPS:", len(got) - len(bad), "used,", len(bad), "rejected, of", len(todo), "asked")
-
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
 def ai_images(scenes, theme, script, hist=(), tall=()):
@@ -155,8 +118,7 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
                 except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
             kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
             args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t") for i, p in jobs]
-            first = {}
-            for n, ((i, _), a, data) in enumerate(zip(jobs, args, list(flux.make.starmap(args, return_exceptions=True)))):
+            for n, ((i, _), data) in enumerate(zip(jobs, list(flux.make.starmap(args, return_exceptions=True)))):
                 data, depth = data if isinstance(data, tuple) else (data, None)
                 if not isinstance(data, bytes): continue
                 if kind(i) == "t": got[i[1]] = data; continue
@@ -164,11 +126,10 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
                 s = scenes[i[1] if kind(i) == "tall" else i]
                 if depth: s.setdefault("depth", {})[uri] = "data:image/jpeg;base64," + base64.b64encode(depth).decode()
                 if kind(i) == "tall": s.setdefault("tall", []).append(uri); continue
-                s.setdefault("shots", []).append(uri); first.setdefault(i, a[0].split(ART[theme % 6])[0])
+                s.setdefault("shots", []).append(uri)
                 s.setdefault("image", "data:image/jpeg;base64," + base64.b64encode(data).decode())
             count = lambda key: sum(len(s.get(key) or ()) for s in scenes)
             print("AI images:", count("shots"), "wide,", count("tall"), "upright, of", len(jobs) - len(tj), "| with 3D depth:", count("depth"), "| thumbnail versions:", len(got), "of", len(tj))
-            moving_clips(scenes, first)
     except Exception as e: print("AI images failed:", e)
     if tj and got:
         try:
@@ -382,7 +343,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face with strong emotion, the story's main danger clearly visible behind them (never a microphone, radio or other side object as the main subject), second = a huge dramatic wide scene of the biggest event of the story as it happens (eruption, flood, collapse, battle) with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
 "shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars"}}, "3 different parts in total"],
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
-"pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "motion": "only for scenes 1 to 4: one English sentence describing what moves in the first picture and how (people, water, smoke, snow, machines), else empty", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
+"pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 3, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
 "images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.

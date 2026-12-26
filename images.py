@@ -38,31 +38,3 @@ class Flux:
         img = self.pipe(prompt=prompt, width=size[0], height=size[1], num_inference_steps=4, guidance_scale=1.0, **extra).images[0]
         out = io.BytesIO(); img.save(out, "JPEG", quality=90)
         return (out.getvalue(), self.near_far(img)) if depth else out.getvalue()
-
-
-CLIP_SECONDS = 4
-# Several kinds of GPU are allowed, so the clips wait less for a free one.
-@app.cls(image=image, gpu=["H100", "A100-80GB", "L40S"], volumes={"/cache": cache}, max_containers=1, timeout=1200, scaledown_window=20)
-class Motion:
-    """Turns a still picture into a short moving shot that starts from exactly that picture."""
-    @modal.enter()
-    def load(self):
-        import torch
-        from diffusers import AutoencoderKLWan, WanImageToVideoPipeline
-        name = "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
-        vae = AutoencoderKLWan.from_pretrained(name, subfolder="vae", torch_dtype=torch.float32)
-        self.pipe = WanImageToVideoPipeline.from_pretrained(name, vae=vae, torch_dtype=torch.bfloat16).to("cuda")
-
-    @modal.method()
-    def make(self, picture: bytes, prompt: str) -> bytes:
-        import os, tempfile, time
-        from PIL import Image, ImageOps
-        from diffusers.utils import export_to_video
-        t = time.time()
-        img = ImageOps.fit(Image.open(io.BytesIO(picture)).convert("RGB"), (1280, 704), Image.LANCZOS)
-        frames = self.pipe(image=img, prompt=prompt, height=704, width=1280, num_frames=CLIP_SECONDS * 24 + 1, num_inference_steps=30, guidance_scale=5.0,
-                           negative_prompt="static, blurry, low quality, deformed, extra fingers, distorted face, morphing, text, subtitles, watermark, fast cuts, cartoon").frames[0]
-        path = os.path.join(tempfile.mkdtemp(), "clip.mp4")
-        export_to_video(frames, path, fps=24, quality=9)
-        print(f"clip made in {time.time() - t:.0f}s")
-        return open(path, "rb").read()
