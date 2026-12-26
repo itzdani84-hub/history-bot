@@ -34,6 +34,8 @@ def windows(scenes, wanted, count=3):
 def picture(scenes):
     """The first picture among these scenes, as bytes."""
     for s in scenes:
+        if s.get("tall"): return Path(unquote(urlparse(s["tall"][0]).path)).read_bytes()
+    for s in scenes:
         if s.get("shots"): return Path(unquote(urlparse(s["shots"][0]).path)).read_bytes()
         if str(s.get("image", "")).startswith("data:"): return base64.b64decode(s["image"].split(",", 1)[1])
     return None

@@ -93,14 +93,54 @@ def add_clips(scenes):
         print("clip", q, "->", "added" if "frames" in s else "kept picture")
     return used
 
+CLIP_WAIT = 12 * 60     # seconds. If the moving clips are not ready by then (long queue), the still pictures are used as before
+
+def moving_clips(scenes, prompts):
+    """Two short moving shots for the opening. Any problem or a long queue only means that the scene keeps its still pictures."""
+    import images
+    todo = [i for i in (0, 2, 1, 3) if i < len(scenes) and scenes[i].get("shots") and i in prompts][:2]
+    if not todo or os.getenv("CLIPS_AI") == "off": return
+    calls, got, stop = [], {}, time.time() + CLIP_WAIT
+    try:
+        motion = images.Motion()
+        for i in todo:
+            move = str(scenes[i].get("motion") or "").strip() or "Natural movement of people, wind, smoke and light"
+            calls.append((i, motion.make.spawn(Path(scenes[i]["shots"][0].replace("file://", "")).read_bytes(), f"{prompts[i]} {move}. Slow steady cinematic camera, realistic motion.")))
+    except Exception as e: print("moving clips not started:", type(e).__name__, str(e)[:200])
+    for i, call in calls:
+        try:
+            src, d = OUT/f"motion{i}.mp4", OUT/f"motion{i}"; d.mkdir(exist_ok=True)
+            src.write_bytes(call.get(timeout=max(1, stop - time.time())))
+            sh("ffmpeg", "-y", "-i", str(src), "-an", "-vf", f"fps={CLIP_FPS},scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080", "-q:v", "3", str(d/"%05d.jpg"))
+            got[i] = sorted(d.glob("*.jpg"))
+        except Exception as e:
+            print(f"moving clip for scene {i + 1} skipped, still picture used:", type(e).__name__, str(e)[:200])
+            try: call.cancel()
+            except Exception: pass
+    got = {i: f for i, f in got.items() if len(f) >= CLIP_FPS}
+    if not got: return
+    bad = set()
+    try:                                                     # a last look: melted faces or bodies are worse than a still picture
+        order = sorted(got); pics = [got[i][k].read_bytes() for i in order for k in (len(got[i]) // 2, len(got[i]) - 1)]
+        r = gemini_vision(f"These are {len(pics)} frames from {len(order)} short video clips, 2 frames per clip in order. For each clip: ok = false only if people, faces, hands or objects are clearly "
+                          'deformed, melted or duplicated, or if there is text. Return JSON: {"clips": [{"i": 0, "ok": true}]}', pics)["clips"]
+        bad = {order[int(x["i"])] for x in r if x.get("ok") is False and 0 <= int(x["i"]) < len(order)}
+    except Exception as e: print("clip check skipped:", type(e).__name__)
+    for i, f in got.items():
+        if i not in bad: scenes[i]["frames"] = [x.resolve().as_uri() for x in f]
+    print("MOVING CLIPS:", len(got) - len(bad), "used,", len(bad), "rejected, of", len(todo), "asked")
+
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
-def ai_images(scenes, theme, script, hist=()):
+def ai_images(scenes, theme, script, hist=(), tall=()):
+    """tall: numbers of the scenes that appear in a Short. They also get upright pictures that fill a phone screen."""
     import thumbs
     hero = (script.get("hero") or "").strip()
     setting = (script.get("setting") or "").strip().rstrip(".")
     match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
     jobs = [(i, f"{p}.{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:2]]
+    jobs += [(("tall", i), f"{p}.{match} {ART[theme % 6]}, vertical composition for a phone screen, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
+             for i in sorted(tall) for p in (scenes[i].get("images") or [])[:2]]
     tj = []
     try: tj = thumbs.jobs(script, list(hist)) if (script.get("thumb_prompts") or script.get("thumb_prompt")) else []
     except Exception as e: print("thumbnail prompts skipped:", e)
@@ -113,15 +153,22 @@ def ai_images(scenes, theme, script, hist=()):
             if hero and any("HERO:" in p for _, p in jobs):
                 try: ref = flux.make.remote(f"Portrait of {hero}. Head and shoulders, plain background, {ART[theme % 6]}, no text")
                 except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
-            args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None) for _, p in jobs]
-            results = list(flux.make.starmap(args, return_exceptions=True))
-        for n, ((i, _), data) in enumerate(zip(jobs, results)):
-            if not isinstance(data, bytes): continue
-            if isinstance(i, tuple): got[i[1]] = data; continue
-            f = OUT/f"ai{n}.jpg"; f.write_bytes(data)
-            s = scenes[i]; s.setdefault("shots", []).append(f.resolve().as_uri())
-            s.setdefault("image", "data:image/jpeg;base64," + base64.b64encode(data).decode())
-        print("AI images:", sum(len(s.get("shots", [])) for s in scenes), "of", len(jobs) - len(tj), "| thumbnail versions:", len(got), "of", len(tj))
+            kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
+            args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t") for i, p in jobs]
+            first = {}
+            for n, ((i, _), a, data) in enumerate(zip(jobs, args, flux.make.starmap(args, return_exceptions=True))):
+                data, depth = data if isinstance(data, tuple) else (data, None)
+                if not isinstance(data, bytes): continue
+                if kind(i) == "t": got[i[1]] = data; continue
+                f = OUT/f"ai{n}.jpg"; f.write_bytes(data); uri = f.resolve().as_uri()
+                s = scenes[i[1] if kind(i) == "tall" else i]
+                if depth: s.setdefault("depth", {})[uri] = "data:image/jpeg;base64," + base64.b64encode(depth).decode()
+                if kind(i) == "tall": s.setdefault("tall", []).append(uri); continue
+                s.setdefault("shots", []).append(uri); first.setdefault(i, a[0].split(ART[theme % 6])[0])
+                s.setdefault("image", "data:image/jpeg;base64," + base64.b64encode(data).decode())
+            count = lambda key: sum(len(s.get(key) or ()) for s in scenes)
+            print("AI images:", count("shots"), "wide,", count("tall"), "upright, of", len(jobs) - len(tj), "| with 3D depth:", count("depth"), "| thumbnail versions:", len(got), "of", len(tj))
+            moving_clips(scenes, first)
     except Exception as e: print("AI images failed:", e)
     if tj and got:
         try:
@@ -225,25 +272,60 @@ def word_count(s): return sum(len(x.get("say", "").split()) for x in s.get("scen
 
 def right_length(s): return WORDS * 0.9 <= word_count(s) <= WORDS * 1.1      # within 10% of the wanted length
 
-def fix_length(s, prompt, tries=2):
-    """The writer often misses the length (2953 words came back as a 21 minute video). It is shown its own draft and asked
-    to shorten or lengthen it. The version closest to the wanted length is kept."""
-    best = s
+def rearrange(s, order):
+    """Puts the scenes in a new order (some dropped, some new) and corrects the scene numbers that point to them."""
+    where = {id(x): i for i, x in enumerate(order)}
+    new = []                                                 # old number -> new number; a dropped scene points to the next one that stayed
+    for i, x in enumerate(s["scenes"]):
+        new.append(next((where[id(y)] for y in s["scenes"][i:] if id(y) in where), len(order) - 1) + 1)
+    def move(d, key):
+        try: d[key] = new[min(max(int(d[key]), 1), len(new)) - 1]
+        except (KeyError, TypeError, ValueError): pass
+    for d in s.get("shorts") or []:
+        if isinstance(d, dict): move(d, "from"); move(d, "to")
+    for d in s.get("timeline") or []:
+        if isinstance(d, dict): move(d, "scene")
+    s["scenes"] = order
+
+def fix_length(s, prompt, tries=3):
+    """The writer often misses the length (2953 words became a 21 minute video), and rewriting everything overshoots the other way.
+    So whole scenes are removed or added, and the program does the counting."""
     for _ in range(tries):
-        if right_length(best): break
-        have, scenes = word_count(best), len(best["scenes"])
-        long = have > WORDS
-        print("script too", "long:" if long else "short:", have, "words, asking for", WORDS)
-        how = (f"Cut about {have - WORDS} words: merge or drop the least important details, but keep every chapter, the ending and the comment question." if long else
-               f"Add about {WORDS - have} words: more real detail in every chapter and new scenes where needed, not filler.")
-        draft = json.dumps(best, ensure_ascii=False)
+        if right_length(s): break
+        have, scenes = word_count(s), s["scenes"]
+        size = lambda x: len(str(x.get("say", "")).split())
+        numbered = "\n".join(f"{i}. [{size(x)} words] {x.get('say', '')}" for i, x in enumerate(scenes, 1))
+        print("script too", "long:" if have > WORDS else "short:", have, "words, wanted", WORDS)
         try:
-            r = gemini(prompt + f"\n\nYOUR DRAFT:\n{draft}\n\nThis draft has {have} words of narration (\"say\") in {scenes} scenes. It must have about {WORDS}. {how} "
-                       f"Use about {WORDS // 23} scenes of about 23 words each. Return the complete corrected JSON in the same format, with the scene numbers in \"shorts\" matching the new scenes.")
-            r = r[0] if isinstance(r, list) else r
-            if r.get("scenes") and abs(word_count(r) - WORDS) < abs(word_count(best) - WORDS): best = r
-        except Exception as e: print("length fix failed, keeping the best so far:", type(e).__name__)
-    return best
+            if have > WORDS:
+                r = gemini(f"This is the narration of a video, scene by scene. It is {have - WORDS} words too long.\nChoose scenes to delete, the least important first, with at least {have - WORDS + 150} words together. "
+                           "Never the opening (scenes 1 to 6), the last 3 scenes, a turning point, or a scene that later scenes need to make sense. Side details and repeated points go first.\n"
+                           'Where a neighbour no longer reads naturally after a deletion, give its corrected text in the same language and script, about as long as before.\n'
+                           f'Return JSON: {{"delete": [scene numbers], "repair": [{{"scene": number, "say": "...", "caption": "{LANGS[CHANNEL]["caption"]}"}}]}}\n\n{numbered}')
+                r = r[0] if isinstance(r, list) and r and isinstance(r[0], dict) else r
+                gone = set()
+                for n in r["delete"]:
+                    i = int(n) - 1
+                    if have <= WORDS * 1.03: break
+                    if 6 <= i < len(scenes) - 3 and i not in gone and have - size(scenes[i]) >= WORDS * 0.93: gone.add(i); have -= size(scenes[i])
+                for x in r.get("repair") or []:
+                    i = int(x["scene"]) - 1
+                    if 0 <= i < len(scenes) and i not in gone and x.get("say") and x.get("caption") and size(x) <= size(scenes[i]) + 6: scenes[i].update(say=x["say"], caption=x["caption"])
+                rearrange(s, [x for i, x in enumerate(scenes) if i not in gone])
+            else:
+                need = WORDS - have
+                r = gemini(prompt + f"\n\nTHE SCRIPT SO FAR ({have} words):\n{numbered}\n\nIt is {need} words too short. Do NOT return the script again. Write only about {max(1, round(need / 23))} NEW scenes of about 23 words each, "
+                           "with real detail that is not told yet, spread over the story, that fit between the scenes above. None before scene 6 and none after the third last scene.\n"
+                           'Return JSON: {"add": [{"after": number of the scene above that it follows, "scene": {one scene in exactly the format described before}}]}')
+                r = r[0] if isinstance(r, list) and r and isinstance(r[0], dict) and "add" in r[0] else r
+                extra = {}
+                for x in r["add"] if isinstance(r, dict) else r:
+                    n, new = min(max(int(x["after"]), 6), len(scenes) - 3), x["scene"]
+                    if not new.get("say") or have + size(new) > WORDS * 1.07: continue
+                    new.setdefault("caption", new["say"]); extra.setdefault(n, []).append(new); have += size(new)
+                rearrange(s, [y for i, x in enumerate(scenes, 1) for y in [x] + extra.get(i, [])])
+        except Exception as e: print("length fix failed, trying again:", type(e).__name__, str(e)[:120])
+    return s
 
 def once_each(scenes, key, gap=3):
     """A big stamp or word is shown only once in the video, and never in scenes close together."""
@@ -278,8 +360,8 @@ Do not repeat any of these earlier titles: {[h.get("title") for h in hist if h.g
         ending_source = "SOURCE:\n" + full_source(source)
     prompt = f"""{task}
 Tell it the way a popular Urdu mystery-documentary narrator does: a calm, serious storyteller who builds the story layer by layer. Write every line yourself; never copy another channel's wording, greetings or catchphrases.
-- Opening (first 30-40 seconds, no greeting): pile up the three or four strangest things in this story as vivid questions, then ask what here is history, what is truth and what is only a tale.
-- Then paint the place: where it is, what it looks like, how quiet or dangerous it feels.
+- Cold open = the first 5 scenes (about 30 seconds, no greeting, no "tonight we explore"). Scene 1 drops the viewer into the single most dramatic moment of the story, as if it is happening now. Scenes 2, 3 and 4 raise the stakes with one concrete, surprising fact each. Each of these four scenes is ONE short sentence of 6 to 14 words. Scene 5 asks the one big question that only the end of the video answers.
+- Scene 6 is where the film's title appears on screen and the story starts from its beginning. Paint the place: where it is, what it looks like, how quiet or dangerous it feels.
 - Introduce the people as ordinary people with an ordinary hope, before trouble starts. Then tell events in time order, with concrete years, numbers and names where the story has them.
 - Organise it into 6 to 8 chapters of similar length. End each chapter on a turn that pulls the viewer into the next one.
 - Now and then speak to the viewer's doubt ("You may be wondering why anyone would stay there...") and then answer it.
@@ -293,11 +375,14 @@ No gore.
 Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the comment question",
 "hero": "if one person is central to the story: fixed visual description (age, face, hair, clothing, era) under 40 words, else empty",
 "setting": "the season, weather, landscape, country and year that every picture of this story must match, under 20 words",
+"film_title": "2-4 powerful English words, like the title of a film",
+"timeline": [{{"when": "year or short date in English", "what": "2-3 English words", "scene": "number of the scene that tells it"}}, "3 to 5 turning points of the story in time order, only dates the story really has, none in the first 7 scenes or the last scene; [] if it has fewer than 3"],
 "mood": "one of: dark, epic, sad, mystery", "playlist": "one of: {', '.join(PLAYLISTS)}",
 "thumb_text": "2-3 BIG curiosity words in Latin letters", "thumb_sub": "1-3 word label",
 "thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face with strong emotion, the story's main danger clearly visible behind them (never a microphone, radio or other side object as the main subject), second = a huge dramatic wide scene of the biggest event of the story as it happens (eruption, flood, collapse, battle) with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
 "shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars"}}, "3 different parts in total"],
-"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 scenes where location matters, one of them scene 3: {{lat: number, lon: number, label: place name}} as a JSON object, else null", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
+"scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
+"pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "motion": "only for scenes 1 to 4: one English sentence describing what moves in the first picture and how (people, water, smoke, snow, machines), else empty", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 3, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
 "images": ["2 very different English prompts for AI illustrations of exactly what is said: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
@@ -313,6 +398,8 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
     if legend:
         s["playlist"], s["thumb_sub"] = "Legends and Folk Tales", "LEGEND"
         for x in s["scenes"]: x["map"], x["stat"] = None, ""
+    import graphics
+    graphics.prepare(s)
     # researched SEO (title, description, tags, hashtags, thumbnail words)
     outline = "\n".join(f"- {x.get('heading', '')}: {x.get('say', '')[:90]}" for x in s["scenes"][:70])
     clean_desc = seo.clean_text(s.get("description", ""))
@@ -503,12 +590,16 @@ if __name__ == "__main__":
     update_stats(hist)
     learn_from_results(hist)
     script = write_script(hist)
-    if PREVIEW: script["scenes"] = script["scenes"][:5]
+    if PREVIEW: script["scenes"] = script["scenes"][:9]          # the cold open, the title card and a little of the story
     theme = BRAND_THEME
     STYLE = len(hist) % 6
-    ai = ai_images(script["scenes"], theme, script, hist)
+    count = int(os.getenv("SHORTS") or 3)
+    if PREVIEW: count = min(count, 1)
+    total = make_audio(script["scenes"], script.get("mood", ""))               # the voice first: it decides which scenes fit into the Shorts
+    cuts = shorts.windows(script["scenes"], script.get("shorts"), count) if count else []
+    tall = {i for i, s in enumerate(script["scenes"]) for a, b, *_ in cuts if a <= s["start"] < b}
+    ai = ai_images(script["scenes"], theme, script, hist, tall)
     if not ai and script["mode"] != "legend": add_pictures(script["scenes"])   # real old photos never go into an invented story
-    total = make_audio(script["scenes"], script.get("mood", ""))
     used = add_clips(script["scenes"])
     sc = script["scenes"]
     sc[len(sc) // 2]["cta"] = "like"; sc[-1]["cta"] = "end"
@@ -529,8 +620,6 @@ if __name__ == "__main__":
     print("DESCRIPTION:\n" + script["description"])
     render.film(sc, theme, 0, total, OUT / "reel.mp4")
     if not (OUT/"thumb.jpg").exists(): render.thumb_fallback(script, theme)
-    count = int(os.getenv("SHORTS") or 3)
-    if PREVIEW: count = min(count, 1)
     up = os.getenv("UPLOAD", "true") == "true"
     vid, short_ids, made, shared = None, [], [], []
     if up:

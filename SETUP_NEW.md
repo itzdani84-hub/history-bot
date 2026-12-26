@@ -25,6 +25,8 @@ In YouTube Studio, open each Short and set "Related video" to the long video. Yo
 - `VIDEO_WORDS`: 2100 is about 15 minutes (default). 1400 is about 10 minutes.
 - `CAPTIONS`: set to `on` to bring back the big word-by-word captions on long videos.
 
+- `CLIPS_AI`: set to `off` to stop the two moving AI clips at the start of each video.
+
 ## Make a legend on purpose
 Run workflow and type `legend` in the "story" box.
 On normal days a legend is used only when no good true story is found, which should be rare.

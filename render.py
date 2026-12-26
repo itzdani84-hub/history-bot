@@ -1,12 +1,14 @@
 """Films template.html. The video is cut into parts that are filmed at the same time (one per CPU core), for smooth motion."""
 import base64, os, subprocess, time
+import graphics
 from multiprocessing import get_context
 from pathlib import Path
 
 OUT = Path("out")
 CLIP_FPS = 24
 TARGET_FPS, MIN_FPS = 24, 15
-MAX_STILL = 2.5              # seconds before the framing changes: wide, close right, close left
+ARGS = ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"]     # lets the page read the pictures for the 3D effect, without a graphics card
+HIDDEN = ("frames", "shots", "tall", "depth")                            # used here in Python, too big to send to the page
 RENDER_MINUTES = 50          # if filming would take longer than this, use fewer frames per second
 
 
@@ -15,23 +17,22 @@ def _open(browser, scenes, theme, size, short):
     page.goto(Path("template.html").resolve().as_uri())
     if short: page.evaluate("a => window.vertical(a)", short)
     page.evaluate("on => window.captions(on)", os.getenv("CAPTIONS") == "on")
-    page.evaluate("a => window.load(a[0], a[1])", [[{k: v for k, v in s.items() if k not in ("frames", "shots")} for s in scenes], theme])
+    page.evaluate("a => window.load(a[0], a[1])", [[{**{k: v for k, v in s.items() if k not in HIDDEN}, "full": bool(s.get("tall"))} for s in scenes], theme])
+    cuts = [graphics.beats(s, bool(short), CLIP_FPS) for s in scenes]
     cdp = page.context.new_cdp_session(page)
 
     def shoot(t):
         page.evaluate("t => window.seek(t)", t)
-        s = next((s for s in scenes if t < s["end"]), scenes[-1])
-        l, d = max(t - s["start"], 0), s["end"] - s["start"]
-        fr, shots = s.get("frames"), s.get("shots")
-        if fr and (l < len(fr) / CLIP_FPS or not shots): seq, k = fr, int(l * CLIP_FPS)
-        else: seq, k = shots, int(l / d * len(shots or [1]))
-        if seq: page.evaluate("u => window.clip(u)", seq[min(k, len(seq) - 1)])
-        view = 0
-        if not short and shots and seq is shots:               # each picture: wide first, then closer views
-            hold = d / len(shots)
-            parts = max(1, round(hold / MAX_STILL))
-            view = min(int((l % hold) / (hold / parts)), parts - 1) % 3
-        page.evaluate("k => window.punch(k)", view)
+        i = next((i for i, s in enumerate(scenes) if t < s["end"]), len(scenes) - 1)
+        s = scenes[i]; l, d = max(t - s["start"], 0), s["end"] - s["start"]
+        url = depth = None; view = q = b = 0
+        if cuts[i]:
+            b = max(n for n, c in enumerate(cuts[i]) if c[0] <= l + 1e-6)
+            a, url, view = cuts[i][b]; z = cuts[i][b + 1][0] if b + 1 < len(cuts[i]) else d
+            if url is None: fr = s["frames"]; url = fr[min(int(l * CLIP_FPS + 1e-6), len(fr) - 1)]
+            else: depth = (s.get("depth") or {}).get(url)
+            q = min((l - a) / max(z - a, 0.1), 1)
+        page.evaluate("a => window.show(...a)", [url, depth, view, q, i + b])
         return base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])
     return page, shoot
 
@@ -41,7 +42,7 @@ def _part(job):
     scenes, theme, size, short, start, first, last, fps, path = job
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=ARGS)
         _, shoot = _open(b, scenes, theme, size, short)
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(fps), "-i", "-", "-vf", "noise=alls=6:allf=t",
                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-r", str(fps), "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
@@ -58,7 +59,7 @@ def film(scenes, theme, start, end, out, size=(1920, 1080), short=None, workers=
     workers = workers or max(1, min(os.cpu_count() or 2, 4))
     total = end - start
     with sync_playwright() as p:                       # measure the speed of this computer
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=ARGS)
         _, shoot = _open(b, scenes, theme, size, short)
         t0 = time.time()
         for k in range(12): shoot(start + total * k / 12)
@@ -85,7 +86,7 @@ def thumb_fallback(script, theme):
     from playwright.sync_api import sync_playwright
     scenes = script["scenes"]
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=ARGS)
         page = b.new_page(viewport={"width": 1280, "height": 720})
         page.goto(Path("template.html").resolve().as_uri())
         pic = next((s["image"] for s in sorted(scenes, key=lambda x: "frames" in x) if s.get("image")), "")
