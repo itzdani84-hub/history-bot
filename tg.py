@@ -4,6 +4,9 @@ from pathlib import Path
 import requests
 
 MAX_FILE = 48_000_000       # Telegram bots accept up to 50 MB
+SMALL_FILE = 12_000_000     # the second try of a video that got stuck
+STALL = 45                  # seconds without any progress: the connection is stuck, waiting longer does not help
+BUDGET = 25 * 60            # seconds for everything in one run; after that the remaining videos are only listed
 MAX_TEXT, MAX_CAPTION = 4000, 1000
 
 
@@ -21,8 +24,9 @@ def pieces(text, limit=MAX_TEXT):
     return out + ([text] if text else [])
 
 
-def _call(what, method, data, field=None, path=None, timeout=60, tries=3):
+def _call(what, method, data, field=None, path=None, timeout=60, tries=3, smaller=None):
     """One request, tried again after a network problem or a busy answer. True only when Telegram accepted it.
+    smaller: makes a lighter copy of the file, used after a network problem.
     Only the kind of error is printed: the full text of a network error contains the bot's token."""
     tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     why = ""
@@ -31,7 +35,7 @@ def _call(what, method, data, field=None, path=None, timeout=60, tries=3):
         try:
             url, data = f"https://api.telegram.org/bot{tok}/{method}", {"chat_id": chat, **data}
             if path:
-                with open(path, "rb") as f: r = requests.post(url, data=data, files={field: (Path(path).name, f)}, timeout=timeout)
+                with open(path, "rb") as f: r = requests.post(url, data=data, files={field: (Path(path).name, f)}, timeout=(STALL, timeout))
             else: r = requests.post(url, data=data, timeout=timeout)
             if r.ok: print("telegram sent:", what); return True
             why = f"{r.status_code} {r.text[:150]}"
@@ -39,29 +43,38 @@ def _call(what, method, data, field=None, path=None, timeout=60, tries=3):
             if r.status_code == 429:
                 try: wait = min(int(r.json()["parameters"]["retry_after"]) + 1, 120)
                 except Exception: pass
-        except Exception as e: why = type(e).__name__
+        except Exception as e:
+            why = type(e).__name__; print("telegram try", n + 1, "failed:", what, why)
+            if smaller:
+                try: path, smaller = smaller(), None
+                except Exception as e: print("telegram: no smaller copy:", type(e).__name__)
         if n < tries - 1: time.sleep(wait)
     print("telegram NOT sent:", what, "|", why)
     return False
 
 
-def _lighter(path):
+def _lighter(path, limit=None):
     """A copy small enough for Telegram, or the file itself when it already is."""
-    v = Path(path)
-    if v.stat().st_size <= MAX_FILE: return v
+    v, limit = Path(path), limit or MAX_FILE
+    if v.stat().st_size <= limit: return v
     info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "format=duration:stream=width,height", "-of", "json", str(v)],
                                      check=True, capture_output=True, text=True).stdout)
-    kb = max(int(44_000_000 * 8 / 1000 / max(float(info["format"]["duration"]), 1)) - 96, 200)
+    kb = max(int(limit * 0.9 * 8 / 1000 / max(float(info["format"]["duration"]), 1)) - 96, 60)
     tall = info["streams"][0]["height"] > info["streams"][0]["width"]
-    small = v.with_name(v.stem + "_tg.mp4")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-vf", "scale=720:-2" if tall else "scale=-2:540", "-c:v", "libx264", "-preset", "veryfast",
+    small = v.with_name(f"{v.stem}_tg{limit // 1_000_000}.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-vf", ("scale=720:-2" if tall else "scale=-2:540") if kb > 350 else "scale=-2:360", "-c:v", "libx264", "-preset", "veryfast",
                     "-b:v", f"{kb}k", "-maxrate", f"{kb}k", "-bufsize", f"{kb * 2}k", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(small)], check=True)
     return small
+
+
+_began = None
 
 
 def send(text="", photo=None, video=None, file=None, caption=""):
     """Each part is sent on its own, so one refusal does not lose the others. Returns the names of the parts that failed."""
     if not os.getenv("TELEGRAM_BOT_TOKEN") or not os.getenv("TELEGRAM_CHAT_ID"): print("telegram: secrets not set, skipped"); return []
+    global _began
+    _began = _began or time.time()
     bad = []
 
     def part(what, job):
@@ -71,11 +84,14 @@ def send(text="", photo=None, video=None, file=None, caption=""):
 
     for t in pieces(text): part("text", lambda: _call("text", "sendMessage", {"text": t, "disable_web_page_preview": True}))
     cap = (pieces(caption, MAX_CAPTION) or [""])[0]
-    for path, method, field, wait in ((photo, "sendPhoto", "photo", 120), (video, "sendVideo", "video", 600), (file, "sendDocument", "document", 120)):
+    for path, method, field, wait in ((photo, "sendPhoto", "photo", 120), (video, "sendVideo", "video", 240), (file, "sendDocument", "document", 120)):
         if not path or not Path(path).exists(): continue
         extra = {"caption": cap} if cap else {}
-        if field == "video": extra["supports_streaming"] = "true"
-        part(Path(path).name, lambda: _call(Path(path).name, method, extra, field, _lighter(path) if field == "video" else path, wait))
+        if field == "video":
+            if time.time() - _began > BUDGET: bad.append(Path(path).name); print("telegram NOT sent:", Path(path).name, "| out of time"); continue
+            extra["supports_streaming"] = "true"
+            part(Path(path).name, lambda: _call(Path(path).name, method, extra, field, _lighter(path), 240, smaller=lambda: _lighter(path, SMALL_FILE)))
+        else: part(Path(path).name, lambda: _call(Path(path).name, method, extra, field, path, wait))
     return bad
 
 
