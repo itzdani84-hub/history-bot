@@ -126,6 +126,24 @@ def four(found, wanted):
     return [found[i] for i in sorted(list(dict.fromkeys(order))[:4])]
 
 
+def strongest_first(gemini, files):
+    """Facebook shows the first picture big and the other three small, so the strongest one goes first. The rest stay in story order."""
+    import io
+    from PIL import Image
+    try:
+        small = []
+        for p in files:
+            t = Image.open(p).convert("RGB"); t.thumbnail((640, 640)); b = io.BytesIO(); t.save(b, "JPEG", quality=80); small.append(b.getvalue())
+        a = gemini(f"""These {len(files)} pictures go into one Facebook post. The first one is shown big, the others small.
+Which one would make most people stop scrolling? Prefer one clear subject, strong mood or mystery, good light that is easy to see on a small phone, and no mistakes such as strange hands or faces.
+Return JSON: {{"best": number from 1 to {len(files)}}}""", small)
+        n = int((a[0] if isinstance(a, list) else a)["best"]) - 1
+        if not 0 <= n < len(files): raise ValueError("no such picture")
+        print("Facebook pictures: number", n + 1, "goes first")
+        return [files[n]] + files[:n] + files[n + 1:]
+    except Exception as e: print("Facebook pictures: in story order, because", str(e)[:150]); return files
+
+
 def picture_text(channel, gemini, script, found):
     """(story text, wanted scenes). If Gemini cannot help, the start of the video description is used."""
     plain = []
@@ -179,7 +197,7 @@ def share_pictures(channel, gemini, script, link, at, note=""):
         text, wanted = picture_text(channel, gemini, script, found)
         full, ai = WORDS[channel]
         message = "\n\n".join(x for x in (script["title"], text, note, script.get("question", ""), " ".join(script.get("hashtags", [])[:4]), ai, f"{full}\n{link}") if x)
-        facebook_album(page, token, four(found, wanted), message, at)
+        facebook_album(page, token, strongest_first(gemini, four(found, wanted)), message, at)
         line = "Facebook pictures: OK"
     except Exception as e: line = f"Facebook pictures: FAILED {str(e)[:200]}"
     print(line)
