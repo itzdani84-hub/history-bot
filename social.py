@@ -1,4 +1,4 @@
-"""Facebook (long video and Shorts) and Instagram (Shorts only). A channel without keys is simply skipped.
+"""Facebook (long video, Shorts and a picture post) and Instagram (Shorts only). A channel without keys is simply skipped.
 
 Keys, one set per channel (HI or EN): FB_PAGE_ID_HI, FB_PAGE_TOKEN_HI, IG_USER_ID_HI.
 Facebook can schedule, so it gets everything during the daily run. Instagram cannot, so its Shorts are written
@@ -98,6 +98,90 @@ def share(channel, long_path, title, description, shorts, times, long_time):
         (QUEUE / f"{channel}-{run}.json").write_text(json.dumps({"channel": channel, "run": run, "items": items}, ensure_ascii=False, indent=1))
         lines.append(f"Instagram: {len(items)} Shorts waiting for their times"); print(lines[-1])
     return lines
+
+
+# ---------- the picture post (Facebook only) ----------
+PICTURES_LATER = 4                       # hours after the long video
+WORDS = {"hi": ("Poori video yahan dekhein:", "Tasveerein AI se banayi gayi hain."),
+         "en": ("Watch the full video:", "Pictures are AI illustrations.")}
+
+
+def picture_files(scenes):
+    """{scene number: its first generated picture}. Pictures from other websites are never posted."""
+    from urllib.parse import unquote, urlparse
+    found = {}
+    for i, s in enumerate(scenes):
+        for uri in (s.get("shots") or [])[:1]:
+            path = Path(unquote(urlparse(uri).path))
+            if uri.startswith("file:") and path.exists(): found[i] = path
+    return found
+
+
+def four(found, wanted):
+    """The wanted scenes, in story order. Missing ones are filled with scenes spread over the whole story."""
+    have = sorted(found)
+    order = [i for i in wanted if i in found] + [have[int((len(have) - 1) * x)] for x in (0.03, 0.35, 0.62, 0.85)] + have
+    return [found[i] for i in sorted(list(dict.fromkeys(order))[:4])]
+
+
+def picture_text(channel, gemini, script, found):
+    """(story text, wanted scenes). If Gemini cannot help, the start of the video description is used."""
+    plain = []
+    for part in script["description"].split("\n\n"):         # leave out the chapters, the hashtags and the comment question
+        if part.strip() and not part.startswith("#") and part[:4] != "0:00" and part.strip() != script.get("question", "").strip(): plain.append(part.strip())
+    try:
+        story = "\n".join(f"{i}. {s.get('say', '')}" + (f" [PICTURE: {str((s.get('images') or [''])[0])[:160]}]" if i in found else "") for i, s in enumerate(script["scenes"]))
+        a = gemini(f"""Write a Facebook post for a picture post about this documentary, "{script['title']}". Four pictures from it are shown under your text.
+Language: {"simple Roman Urdu/Hindi (Latin letters), like people write on Facebook" if channel == "hi" else "simple, natural English"}.
+4 to 6 short lines, each line one or two sentences, 60 to 110 words in total, an empty line between lines. The first line must make people stop scrolling.
+Use only facts from the script. Do not tell how it ended or what the answer is: make people want the full video. Respectful to victims, nothing gory.
+No title, no link, no hashtags, no emojis at the start of lines, no question to the reader (these are added later).
+Also choose 4 scenes whose PICTURE looks strongest and clearly different from each other, spread over the story and in story order. No dead bodies, no blood.
+SCRIPT, scene by scene:
+{story}
+Return JSON: {{"text": "the post", "scenes": [4 scene numbers]}}""")
+        if isinstance(a, list): a = a[0]
+        text = str(a.get("text") or "").strip()
+        wanted = [int(x) for x in a.get("scenes") or [] if str(x).strip().isdigit()][:4]
+        if 100 <= len(text) <= 1500 and "http" not in text: return text, wanted
+        print("Facebook pictures: the written text was not usable, using the description")
+    except Exception as e: print("Facebook pictures: text from the description, because", str(e)[:150])
+    return "\n\n".join(plain[:3])[:1500], []
+
+
+def facebook_album(page, token, files, message, at):
+    """One post with several pictures. They are sent hidden first, then joined into one post that Facebook publishes at its time."""
+    for attempt in range(2):
+        later = when(at)
+        hidden = {"access_token": token, "published": "false", **({"temporary": "true"} if later and attempt == 0 else {})}
+        try:
+            ids = []
+            for p in files:
+                with open(p, "rb") as f:
+                    ids.append(check(requests.post(f"{GRAPH}/{page}/photos", data=hidden, files={"source": (Path(p).name, f, "image/jpeg")}, timeout=180))["id"])
+            data = {"access_token": token, "message": message, **{f"attached_media[{n}]": json.dumps({"media_fbid": i}) for n, i in enumerate(ids)}}
+            if later: data.update(published="false", scheduled_publish_time=later, unpublished_content_type="SCHEDULED")
+            return check(requests.post(f"{GRAPH}/{page}/feed", data=data, timeout=120))["id"]
+        except RuntimeError as e:                # Facebook said no, so nothing was posted: one more try the other way
+            if attempt or not later: raise
+            print("Facebook pictures, first way refused:", str(e)[:200])
+
+
+def share_pictures(channel, gemini, script, link, at, note=""):
+    """A post with 4 pictures of the video and a short text. Returns lines for the Telegram report and never stops the run."""
+    page, token, _ = keys(channel)
+    if not (page and token): return []
+    try:
+        found = picture_files(script["scenes"])
+        if len(found) < 4: raise RuntimeError("fewer than 4 generated pictures")
+        text, wanted = picture_text(channel, gemini, script, found)
+        full, ai = WORDS[channel]
+        message = "\n\n".join(x for x in (script["title"], text, note, script.get("question", ""), " ".join(script.get("hashtags", [])[:4]), ai, f"{full}\n{link}") if x)
+        facebook_album(page, token, four(found, wanted), message, at)
+        line = "Facebook pictures: OK"
+    except Exception as e: line = f"Facebook pictures: FAILED {str(e)[:200]}"
+    print(line)
+    return [line]
 
 
 # ---------- the "instagram" workflow ----------
