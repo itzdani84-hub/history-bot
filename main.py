@@ -534,7 +534,8 @@ def learn_from_results(hist):
     if not os.getenv("YT_REFRESH_TOKEN"): return
     import learn
     try:
-        learn.retention(youtube("youtubeAnalytics", "v2"), hist)
+        curves = learn.retention(youtube("youtubeAnalytics", "v2"), hist)
+        learn.reasons(gemini, hist, curves)
         def token():
             from google.auth.transport.requests import Request
             from google.oauth2.credentials import Credentials
@@ -592,7 +593,7 @@ if __name__ == "__main__":
         vid = upload(script)
         hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "famous": script.get("famous"), "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
                      "date": datetime.date.today().isoformat(), "id": vid, "length": round(total),
-                     "marks": [(round(s["start"]), s["say"][:80]) for s in sc]})
+                     "marks": [(round(s["start"]), s["say"]) for s in sc]})
         for h in hist[:-30]: h.pop("marks", None)
         save_history(hist)                                       # saved at once: a later problem cannot repeat this story
         USED.write_text(json.dumps(used[-3000:]))

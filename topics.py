@@ -8,6 +8,7 @@
 import datetime, json, math, re, urllib.parse
 import xml.etree.ElementTree as ET
 import requests
+import learn
 
 UA = {"User-Agent": "reel-bot/1.0 (personal video project)"}
 SKIP = ("Main_Page", "Special:", "Wikipedia:", "Portal:", "File:", "Help:", "Category:", "Template:", "Talk:", "User:", "Draft:")
@@ -169,7 +170,7 @@ D) EVERGREEN with proven huge audience, category "{category}".
 Rules: at least 3 "news" (recent real incident or discovery from A or B, only if suitable ones exist), at least 2 "anniversary", the rest "evergreen" (a mix: famous stories that already have millions of views on YouTube, and at least 3 gripping lesser-known ones).
 ONLY accidents, disasters, crimes, survival, exploration, discoveries, mysteries, history. NO politics, elections, active wars, celebrity private life, sports results, products, gore.
 Never choose anything about: {used}
-Best performers on this channel so far: {best}
+Best performers on this channel so far: {best or "not known yet"}
 Score 1-10: "score" = how gripping and shareable as an 8 minute story, "urgency" = how time-sensitive (10 = huge incident right now, 1 = timeless).
 Return JSON: {{"candidates": [{{"wiki": "exact English Wikipedia title", "kind": "news|anniversary|evergreen", "score": 1-10, "urgency": 1-10, "why": "one short sentence"}}]}}"""
 
@@ -224,7 +225,7 @@ def choose(gemini, gemini_search, hist, taken_all, n):
     taken = {str(t).strip().lower() for t in taken_all if t}
     channel_used = {str(h.get("wiki", "")).strip().lower() for h in hist}
     used_text = sorted(taken)[-120:]
-    best = [h.get("title", "") for h in sorted(hist, key=lambda h: h.get("views", 0), reverse=True)[:5]]
+    best = [h.get("title", "") for h in sorted([h for h in hist if h.get("views", 0) >= learn.MIN_VIEWS], key=lambda h: h["views"], reverse=True)[:5]]   # fewer views is luck
     try:
         cands = collect(gemini, gemini_search, category, used_text, best)
     except BaseException as e:
