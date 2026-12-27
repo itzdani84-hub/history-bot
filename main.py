@@ -613,7 +613,7 @@ if __name__ == "__main__":
     if up:
         shared = [f"{k}: {'OK' if ok else 'FAILED (the YouTube permission may be missing: SETUP_NEW.md, step 3)'}" for k, ok in done.items()]
         shared += social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
-                              [publish_time(h) for h in (2, 7, 24)], publish_time())
+                              [publish_time(h) for h in (2, 7, 24)], publish_time(), f"https://youtu.be/{vid}")
         shared += social.share_pictures(CHANNEL, gemini, script, f"https://youtu.be/{vid}", publish_time(social.PICTURES_LATER),
                                         LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "")
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"

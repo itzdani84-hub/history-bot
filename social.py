@@ -76,11 +76,13 @@ def facebook_reel(page, token, path, title, description, at, thumb=None):
     return s["video_id"]
 
 
-def share(channel, long_path, title, description, shorts, times, long_time):
-    """shorts = [{path, hook, title, caption}], times = when each Short goes out. Returns lines for the Telegram report.
+def share(channel, long_path, title, description, shorts, times, long_time, link=""):
+    """shorts = [{path, hook, title, caption}], times = when each Short goes out, link = the full video, put at the
+    end of each Facebook Short's text (links cannot be opened on Instagram). Returns lines for the Telegram report.
     Nothing here can stop the run: YouTube is already done."""
     page, token, ig = keys(channel)
     lines = []
+    full = f"\n\n{WORDS[channel][0]}\n{link}" if link else ""
 
     def attempt(what, job):
         try: job(); lines.append(f"{what}: OK")
@@ -90,7 +92,7 @@ def share(channel, long_path, title, description, shorts, times, long_time):
     if page and token:
         attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, description, long_time, Path(long_path).with_name("thumb.jpg")))
         for n, (m, at) in enumerate(zip(shorts, times), 1):
-            attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"], at, m.get("thumb")))
+            attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"] + full, at, m.get("thumb")))
     if ig and token and shorts:
         QUEUE.mkdir(exist_ok=True)
         run = os.getenv("GITHUB_RUN_ID", "local")
