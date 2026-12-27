@@ -1,36 +1,23 @@
 name: instagram-shorts
 on:
-  schedule:                 # just after each Short's time (UTC)
-    - cron: "5 13,15,19,20,21 * * *"
-    - cron: "5 2 * * *"
   workflow_dispatch:
-permissions: {contents: write, actions: read}
-concurrency: {group: instagram, cancel-in-progress: false}
+permissions: {contents: read, actions: read}
 jobs:
-  post:
+  pictures:
+    if: github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - id: q
-        run: if ls social_queue/*.json >/dev/null 2>&1; then echo "work=yes" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.q.outputs.work == 'yes'
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - if: steps.q.outputs.work == 'yes'
-        run: pip install requests imageio-ffmpeg
-      - if: steps.q.outputs.work == 'yes'
-        run: python social.py
+      - run: pip install -q requests imageio-ffmpeg
+      - run: gh run download 52136418397 -n reel -D video
+        env: {GH_TOKEN: "${{ github.token }}"}
+      - run: python once_pictures.py video/reel.mp4
         env:
-          GH_TOKEN: ${{ github.token }}
-          FB_PAGE_TOKEN_HI: ${{ secrets.FB_PAGE_TOKEN_HI }}
-          IG_USER_ID_HI: ${{ secrets.IG_USER_ID_HI }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FB_PAGE_ID_EN: ${{ secrets.FB_PAGE_ID_EN }}
           FB_PAGE_TOKEN_EN: ${{ secrets.FB_PAGE_TOKEN_EN }}
-          IG_USER_ID_EN: ${{ secrets.IG_USER_ID_EN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - if: always() && steps.q.outputs.work == 'yes'
-        run: |
-          git config user.name bot && git config user.email bot@users.noreply.github.com
-          git add -A social_queue 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "instagram posted" && git pull --rebase && git push)
