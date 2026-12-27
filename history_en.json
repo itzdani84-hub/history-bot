@@ -888,17 +888,455 @@
    {
     "id": "lNaKQgXGYEw",
     "title": "The Final Seconds of Flight 932",
-    "hook": "The Deadliest Sports Tragedy"
+    "hook": "The Deadliest Sports Tragedy",
+    "views": 0
    },
    {
     "id": "gChOXmI9nY8",
     "title": "Why Did Flight 932 Keep Descending?",
-    "hook": "Into the Fog"
+    "hook": "Into the Fog",
+    "views": 49
    },
    {
     "id": "XyitAnVe74w",
     "title": "The Legacy of the Marshall Fountain",
-    "hook": "Never Forgotten"
+    "hook": "Never Forgotten",
+    "views": 0
+   }
+  ],
+  "views": 2
+ },
+ {
+  "title": "Dyatlov Pass Incident: What Killed the 9 Hikers in 1959?",
+  "wiki": "Dyatlov Pass incident",
+  "mode": "history",
+  "famous": true,
+  "thumb_style": "impact",
+  "thumb_text": "CUT FROM INSIDE",
+  "date": "2026-12-27",
+  "id": "5guUgj7c3DY",
+  "length": 978,
+  "marks": [
+   [
+    0,
+    "Inside a canvas tent buried on a freezing mountain slope, sharp steel blades suddenly slit the heavy fabric from within."
+   ],
+   [
+    10,
+    "Nine young trekkers stepped out into temperatures of minus forty degrees without their winter boots."
+   ],
+   [
+    17,
+    "Their footprints showed they walked down the frozen mountain at a steady, measured pace."
+   ],
+   [
+    25,
+    "Months later, forensic examiners discovered massive internal bone fractures without any visible external bruises."
+   ],
+   [
+    33,
+    "What terrifying force on that barren mountain drove experienced mountaineers out into certain death?"
+   ],
+   [
+    40,
+    "To understand the unraveling of this expedition, we must travel back to the Ural Mountains of Soviet Russia in 1959."
+   ],
+   [
+    49,
+    "The destination was Otorten, a remote peak situated ten kilometers north of a barren height known as Kholat Syakhl."
+   ],
+   [
+    57,
+    "This terrain belonged to Sverdlovsk Oblast, an isolated northern wilderness where winter temperatures regularly plunged past freezing."
+   ],
+   [
+    66,
+    "The leader of the group was Igor Dyatlov, a twenty-three-year-old radio engineering student at the Ural Polytechnical Institute."
+   ],
+   [
+    74,
+    "He gathered nine companions, most of them fellow university students and peers who shared a deep passion for wilderness trekking."
+   ],
+   [
+    81,
+    "These were not reckless amateurs seeking casual thrills; every participant was an experienced Grade Two hiker with extensive ski tour credentials."
+   ],
+   [
+    91,
+    "Upon their return from this grueling journey, each member was scheduled to receive Grade Three certification, the highest distinction in the Soviet Union."
+   ],
+   [
+    99,
+    "A Grade Three route required crossing at least three hundred kilometers of challenging terrain under severe winter conditions."
+   ],
+   [
+    107,
+    "Documents found later suggested the trek was dedicated to the Twenty-first Congress of the Communist Party and backed by the local Komsomol."
+   ],
+   [
+    115,
+    "Legal documents examined by Prosecutor Tempalov revealed that the ski expedition was officially named in honor of the Twenty-first Congress of the Communist Party."
+   ],
+   [
+    128,
+    "On the eighth of January 1959, the Sverdlovsk city route commission formally confirmed the group of ten adventurers."
+   ],
+   [
+    137,
+    "The team planned to follow the upper streams of the Lozva river into the northernmost reaches of Sverdlovsk Oblast."
+   ],
+   [
+    145,
+    "February was chosen deliberately, despite being known as the most hazardous and punishing month to traverse the northern Urals."
+   ],
+   [
+    153,
+    "On the twenty-third of January, the group received their official route book and set out by train from Sverdlovsk."
+   ],
+   [
+    161,
+    "A new member had joined their ranks at the sports committee's approval: Semyon Zolotaryov, an older hiker with extensive outdoor experience."
+   ],
+   [
+    171,
+    "By the early morning of twenty-fifth January, their train pulled into Ivdel, the administrative center of the northern province."
+   ],
+   [
+    179,
+    "The following day, they boarded an open lorry that carried them through deep ruts to Vizhai, the last inhabited settlement to the north."
+   ],
+   [
+    187,
+    "On twenty-seventh January, with packs secured and skis strapped on, the expedition stepped away from civilization toward Mount Otorten."
+   ],
+   [
+    197,
+    "The next morning brought an unexpected obstacle when member Yuri Yudin developed severe rheumatism and joint pain."
+   ],
+   [
+    205,
+    "Yuri Yudin suffered from chronic rheumatism and a congenital heart defect, causing severe joint pain that forced him to abandon the dangerous winter trek."
+   ],
+   [
+    215,
+    "Unable to continue the arduous climb, Yudin turned back for home, completely unaware that his ailment had just saved his life."
+   ],
+   [
+    224,
+    "The nine remaining adventurers pressed onward, using frozen river valleys as natural guides across the unmapped expanses."
+   ],
+   [
+    232,
+    "Their recovered diaries and cameras revealed a cheerful, close-knit team singing songs and documenting their daily progress in good humor."
+   ],
+   [
+    242,
+    "On the thirty-first of January, they reached the highland valley and built a cache of spare food and gear for their return journey."
+   ],
+   [
+    250,
+    "The following morning, on the first of February, they began traversing the pass to set up camp on the opposite side."
+   ],
+   [
+    260,
+    "A worsening blizzard and blinding snow caused them to drift west, heading mistakenly toward the exposed upper slopes of Kholat Syakhl."
+   ],
+   [
+    271,
+    "Upon realizing their mistake, Dyatlov chose not to descend one and a half kilometers back into the trees, but to pitch camp right on the open slope."
+   ],
+   [
+    281,
+    "Choosing to pitch camp on the exposed mountain slope saved their hard-earned altitude, but left their canvas shelter completely defenseless against howling winds."
+   ],
+   [
+    292,
+    "You may wonder why experienced hikers would pitch their shelter on an exposed mountain face rather than retreat to the woods."
+   ],
+   [
+    301,
+    "Yuri Yudin later reflected that Dyatlov likely did not want to lose hard-won altitude, or sought to practice high-altitude winter pitching."
+   ],
+   [
+    309,
+    "Dyatlov had promised to send a telegraph to the university sports club from Vizhai no later than the twelfth of February."
+   ],
+   [
+    317,
+    "When the twelfth passed with no message, no one panicked; delays of several days were commonplace on severe winter treks."
+   ],
+   [
+    327,
+    "By the twentieth of February, worried families demanded action, prompting the institute to dispatch volunteer students and teachers."
+   ],
+   [
+    336,
+    "Soon the Soviet military and militsiya joined the hunt, deploying airplanes and helicopters over the desolate white slopes."
+   ],
+   [
+    344,
+    "On the twenty-sixth of February, volunteer searcher Mikhail Sharavin spotted something dark jutting out of the snow on Kholat Syakhl."
+   ],
+   [
+    354,
+    "The tent was half-buried in snow and eerily abandoned, with all the group's shoes, coats, and warm gear still packed inside."
+   ],
+   [
+    363,
+    "Official examiners determined the thick tent walls had been slashed wide open from the inside with handheld blades."
+   ],
+   [
+    371,
+    "Outside, nine sets of clear footprints made by sock-covered or bare feet led away down the snowy slope."
+   ],
+   [
+    379,
+    "The tracks continued for five hundred meters before disappearing under fresh snow, heading toward a massive Siberian pine at the forest edge."
+   ],
+   [
+    393,
+    "Under that towering pine, searchers found the cold embers of a small fire and the first two bodies: Yuri Krivonishenko and Yuri Doroshenko."
+   ],
+   [
+    405,
+    "Both young men were shoeless and dressed only in their underwear, their hands scraped and branches broken up to five meters above."
+   ],
+   [
+    416,
+    "On the open mountain slope between the pine and the camp, three more bodies were uncovered: Igor Dyatlov, Zinaida Kolmogorova, and Rustem Slobodin."
+   ],
+   [
+    426,
+    "They lay at distances of three hundred, six hundred and thirty, and four hundred and eighty meters from the tree, facing toward the tent."
+   ],
+   [
+    442,
+    "Their frozen postures strongly suggested they had been struggling through deep drifts, desperately trying to crawl back to their abandoned shelter."
+   ],
+   [
+    451,
+    "Finding the remaining four travelers took more than two long months of probing through thawing mountain drifts."
+   ],
+   [
+    458,
+    "Finally, on the fourth of May, searchers struck deep beneath four meters of packed snow in a ravine seventy-five meters from the pine."
+   ],
+   [
+    468,
+    "There lay Lyudmila Dubinina, Semyon Zolotaryov, Aleksander Kolevatov, and Nikolay Thibeaux-Brignolles, submerged in running water."
+   ],
+   [
+    480,
+    "Unlike the first victims, these four were far better dressed, having stripped clothing from their deceased companions around the pine fire."
+   ],
+   [
+    488,
+    "Dubinina wore Krivonishenko’s scorched, torn trousers, while her left foot and lower shin were bound inside an improvised torn sleeve."
+   ],
+   [
+    497,
+    "When forensic pathologist Boris Vozrozhdenny conducted their autopsies, the findings abruptly shattered the simple hypothermia explanation."
+   ],
+   [
+    507,
+    "Thibeaux-Brignolles had suffered massive blunt skull fractures, while Dubinina and Zolotaryov had multiple catastrophic chest fractures."
+   ],
+   [
+    515,
+    "Vozrozhdenny noted the force required to shatter their rib cages was immense, comparing the crushing impact to that of a high-speed car crash."
+   ],
+   [
+    524,
+    "Yet remarkably, despite the crushed bones beneath, their bodies showed no external wounds or soft tissue bruising associated with the impacts."
+   ],
+   [
+    537,
+    "Dubinina was missing her tongue, eyes, and parts of her lips, while Zolotaryov was missing his eyes and Kolevatov his eyebrows."
+   ],
+   [
+    547,
+    "Doctor Vozrozhdenny explained that these missing facial tissues were post-mortem damage caused by weeks of lying face down in a running stream."
+   ],
+   [
+    556,
+    "If you are finding this thorough investigation compelling, please take a moment to like the video and share your thoughts."
+   ],
+   [
+    561,
+    "Initial suspicions had fallen upon the indigenous Mansi people, local reindeer herders who lived and hunted across these northern forests."
+   ],
+   [
+    572,
+    "Investigators interrogated several Mansi hunters, but quickly realized there were no signs of violence or human combat at the scene."
+   ],
+   [
+    580,
+    "Only the hikers' footprints were preserved on the slope, and there were no indications of weapons, struggle, or third-party presence."
+   ],
+   [
+    588,
+    "Curiously, testing revealed inexplicable low levels of radioactivity on garments belonging to some of the hikers."
+   ],
+   [
+    596,
+    "Lead investigator Lev Ivanov noted that witness reports spoke of strange glowing orange spheres in the northern night sky during February."
+   ],
+   [
+    604,
+    "Ivanov later claimed that when he reported these aerial sightings to senior officials, he was strictly instructed to classify and dismiss them."
+   ],
+   [
+    614,
+    "Evgeny Okishev, the deputy head of the investigative department, recalled that just as they prepared a second inquiry, orders arrived from Moscow to shut it down."
+   ],
+   [
+    623,
+    "Investigator Evgeny Okishev recalled that Regional Prosecutor Klinov personally spent three full days watching the autopsies, an action he considered exceptionally unusual."
+   ],
+   [
+    635,
+    "In May 1959, the official inquest closed with the cryptic verdict that the hikers had died because of a 'compelling natural force.'"
+   ],
+   [
+    644,
+    "With no guilty party identified, the case files were filed away into secret state archives, leaving grieving families with unanswered questions."
+   ],
+   [
+    653,
+    "For thirty years, the story remained largely buried under Soviet secrecy until the late nineteen-eighties, when journalists gained access to the files."
+   ],
+   [
+    666,
+    "In 1997, photographic negatives kept privately by investigator Lev Ivanov were finally released, followed by the public release of group diaries in 2009."
+   ],
+   [
+    678,
+    "In 1999, Yuri Kuntsevich, who had attended the hikers' funerals as a twelve-year-old boy, founded the Dyatlov Foundation in Yekaterinburg."
+   ],
+   [
+    687,
+    "Between 2015 and 2019, the Investigative Committee of the Russian Federation reviewed the case evidence upon the request of the victims' families."
+   ],
+   [
+    699,
+    "On the eleventh of July 2020, Ural Federal District prosecutor Andrey Kuryakov officially announced an avalanche as the cause of death."
+   ],
+   [
+    709,
+    "Kuryakov declared: 'It was a heroic struggle. There was no panic, but they had no chance to save themselves under the circumstances.'"
+   ],
+   [
+    717,
+    "Under this explanation, digging into the snow slope to erect the tent weakened the snow base right beneath a twenty-eight-degree incline."
+   ],
+   [
+    727,
+    "A slab avalanche is a cohesive block of packed snow that breaks loose as a single sheet, sliding silently and heavily downhill."
+   ],
+   [
+    736,
+    "In 2021, Swiss scientists Alexander Puzrin and Johan Gaume published computer simulations confirming that a small snow slab could cause the exact injuries observed."
+   ],
+   [
+    749,
+    "Hearing loud rumbles above the canvas, the experienced hikers would know an avalanche was fatal, cutting their way out to reach the woods."
+   ],
+   [
+    757,
+    "Paradoxically, their high level of training may have doomed them; beginners might have stayed to dig out the tent and survived the night."
+   ],
+   [
+    766,
+    "Prosecutor Kuryakov emphasized that their actions were textbook survival steps: retreating down to the timberline, building a fire, and constructing a snow bivouac."
+   ],
+   [
+    777,
+    "Once at the timberline, the group split: two succumbed by the fire, three perished trying to return, and four collapsed into a snow cave over a stream."
+   ],
+   [
+    787,
+    "Under this reconstruction, falling four meters onto granite boulders in the creek bed fully accounts for the massive internal chest and skull trauma."
+   ],
+   [
+    800,
+    "Researcher Keith McCloskey noted significant discrepancies in ravine measurements, concluding that stream topography closely matches the original nineteen-fifty-nine search photographs."
+   ],
+   [
+    812,
+    "Yet critics point to substantial contradictions: over a hundred expeditions to the slope have never observed avalanche conditions during the month of February."
+   ],
+   [
+    824,
+    "Furthermore, the footprints of the hikers showed they walked down the mountain at a normal pace, completely inconsistent with someone fleeing a roaring avalanche."
+   ],
+   [
+    834,
+    "Alternative theories propose violent katabatic winds, rare downdrafts that roar down mountain slopes with hurricane velocity and deafening noise."
+   ],
+   [
+    844,
+    "Others examine Donnie Eichar's proposal of infrasound, where winds swirling over Kholat Syakhl generated low-frequency vibrations that induced overwhelming psychological dread."
+   ],
+   [
+    854,
+    "Author Donnie Eichar proposed that winds blowing over Kholat Syakhl created Kármán vortex streets, producing subtle infrasound capable of inducing overwhelming human panic."
+   ],
+   [
+    865,
+    "Speculation regarding parachute mines tested by the Soviet military also persists, pointing to the aerial orange orbs and the unusual skin discoloration."
+   ],
+   [
+    877,
+    "Researcher Andrei Shepelev suggested the trekkers panicked after mistaking an explosive photoflash bomb dropped by an American reconnaissance aircraft for an atomic blast."
+   ],
+   [
+    888,
+    "Yet forensic experts counter that skin tanning from brown to bright orange naturally occurs when bodies remain exposed to sub-zero winds for months."
+   ],
+   [
+    897,
+    "Investigator Donnie Eichar also discredited theories of wild animal attacks or violent internal disputes, citing an absence of tracks and strong group cohesion."
+   ],
+   [
+    908,
+    "Today, the mountain pass bears the name 'Dyatlov Pass,' honoring the young leader who led his companions into the northern wilderness."
+   ],
+   [
+    917,
+    "Five hundred meters southeast of their final campsite, a prominent rock outcrop stands as a quiet monument against the howling winds."
+   ],
+   [
+    929,
+    "On the first of July 2016, a memorial plaque was dedicated in Solikamsk to Yuri Yudin, who passed away in 2013 after carrying their memory for fifty-four years."
+   ],
+   [
+    944,
+    "This tragedy reminds us how razor-thin the line between survival and catastrophe is when humans face the unyielding fury of winter."
+   ],
+   [
+    955,
+    "Which explanation do you find most convincing: the official slab avalanche, extreme mountain winds, or an undocumented event?"
+   ],
+   [
+    967,
+    "Thank you for watching this investigation; please subscribe to journey with us into history’s greatest unsolved stories, and stay safe."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "8CtndytgfvU",
+    "title": "Why Did Nine Hikers Flee Their Tent?",
+    "hook": "Fleeing into minus forty degrees"
+   },
+   {
+    "id": "Mchs8x2qmqc",
+    "title": "The Discovery of the Dyatlov Campsite",
+    "hook": "Slashed from the inside"
+   },
+   {
+    "id": "XOg8IZR1E-8",
+    "title": "The Shocking Secrets in the Ravine",
+    "hook": "Found under four meters of snow"
    }
   ]
  }
