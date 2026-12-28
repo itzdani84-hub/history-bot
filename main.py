@@ -103,7 +103,7 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
     setting = (script.get("setting") or "").strip().rstrip(".")
     match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
     jobs = [(i, f"{p}.{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in (s.get("images") or [])[:PICTURES]]
-    jobs += [(("tall", i), f"{p}.{match} {ART[theme % 6]}, vertical composition for a phone screen, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
+    jobs += [(("tall", i), f"{p}.{match} {ART[theme % 6]}, tall vertical framing, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
              for i in sorted(tall) for p in (scenes[i].get("images") or [])[:PICTURES]]
     tj = []
     try: tj = thumbs.jobs(script, list(hist)) if (script.get("thumb_prompts") or script.get("thumb_prompt")) else []
