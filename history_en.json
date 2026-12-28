@@ -889,19 +889,19 @@
     "id": "lNaKQgXGYEw",
     "title": "The Final Seconds of Flight 932",
     "hook": "The Deadliest Sports Tragedy",
-    "views": 0
+    "views": 3
    },
    {
     "id": "gChOXmI9nY8",
     "title": "Why Did Flight 932 Keep Descending?",
     "hook": "Into the Fog",
-    "views": 49
+    "views": 52
    },
    {
     "id": "XyitAnVe74w",
     "title": "The Legacy of the Marshall Fountain",
     "hook": "Never Forgotten",
-    "views": 0
+    "views": 46
    }
   ],
   "views": 2
@@ -1326,17 +1326,491 @@
    {
     "id": "8CtndytgfvU",
     "title": "Why Did Nine Hikers Flee Their Tent?",
-    "hook": "Fleeing into minus forty degrees"
+    "hook": "Fleeing into minus forty degrees",
+    "views": 5
    },
    {
     "id": "Mchs8x2qmqc",
     "title": "The Discovery of the Dyatlov Campsite",
-    "hook": "Slashed from the inside"
+    "hook": "Slashed from the inside",
+    "views": 12
    },
    {
     "id": "XOg8IZR1E-8",
     "title": "The Shocking Secrets in the Ravine",
-    "hook": "Found under four meters of snow"
+    "hook": "Found under four meters of snow",
+    "views": 0
+   }
+  ],
+  "views": 0
+ },
+ {
+  "title": "Baker Street Robbery 1971: The Tunnel Heist Recorded Live",
+  "wiki": "Baker Street robbery",
+  "mode": "history",
+  "famous": false,
+  "thumb_style": "impact",
+  "thumb_text": "CAUGHT ON RADIO",
+  "date": "2026-12-28",
+  "id": "9rMlO-l_X1Q",
+  "length": 966,
+  "marks": [
+   [
+    0,
+    "A radio frequency crackles softly in a dark London flat as shadowy voices debate their next move inside a quiet bank vault."
+   ],
+   [
+    10,
+    "Thieves dug a forty-foot tunnel directly beneath a heavy London bank vault."
+   ],
+   [
+    17,
+    "An amateur radio operator accidentally picked up the gang's secret radio conversations."
+   ],
+   [
+    22,
+    "Police searched seven hundred and fifty banks while the crime was happening."
+   ],
+   [
+    29,
+    "How did a scheme inspired by Victorian fiction end with secret files locked away until 2071?"
+   ],
+   [
+    37,
+    "The Baker Street Robbery. In 1970, Marylebone in central London was a dignified district of grand stone architecture, quiet side streets, and respectable commercial banks."
+   ],
+   [
+    51,
+    "At the heart of the plan stood Anthony Gavin, a thirty-eight-year-old photographer from North London with a forceful and physically imposing personality."
+   ],
+   [
+    59,
+    "Paul Lashmar reported that Gavin belonged to a syndicate linked to Brian Reader, though Reader strongly denied participating in the robbery."
+   ],
+   [
+    68,
+    "Before trouble began, Gavin was a former army physical training instructor, seeking massive wealth alongside ordinary criminal associates."
+   ],
+   [
+    77,
+    "His brilliant inspiration came directly from 'The Red-Headed League', an 1891 Sherlock Holmes story where thieves tunnel into a bank cellar."
+   ],
+   [
+    87,
+    "In legal terms, burglary means entering a building to steal, whereas robbery specifically involves using force or threatening individuals."
+   ],
+   [
+    95,
+    "Gavin recruited Reg Tucker, a second-hand car salesman who possessed no prior criminal record to scout the target location."
+   ],
+   [
+    104,
+    "In December 1970, Reg Tucker walked into Lloyds Bank at 185 Baker Street and opened a new personal bank account with five hundred pounds."
+   ],
+   [
+    115,
+    "Two months later, Tucker rented a private safety deposit box inside the bank's secure underground vault."
+   ],
+   [
+    122,
+    "Over the next few months, Tucker returned to visit his deposit box thirteen separate times."
+   ],
+   [
+    128,
+    "Because standard bank policy granted total privacy inside the vault, Tucker enjoyed uninterrupted minutes to examine every square inch of the room."
+   ],
+   [
+    141,
+    "Bank practice at the time required staff to leave customers completely unsupervised while inside the vault room."
+   ],
+   [
+    148,
+    "As soon as he was left alone, Tucker measured the vault dimensions using his arm span and a umbrella he carried."
+   ],
+   [
+    156,
+    "He achieved precise calculations by counting the floor tiles, each measuring exactly nine inches square."
+   ],
+   [
+    163,
+    "Tucker drew a detailed map plotting the positions of every cabinet and piece of heavy vault furniture."
+   ],
+   [
+    170,
+    "Thomas Stephens, another car salesman with no criminal record, was brought in to buy heavy equipment for the break-in."
+   ],
+   [
+    177,
+    "The gang acquired dangerous cutting gear, including a thermal lance and a massive one-hundred-ton hydraulic jack."
+   ],
+   [
+    184,
+    "Gavin brought in Mickey 'Skinny' Gervaise, an expert on burglar alarms, alongside explosives specialist personnel."
+   ],
+   [
+    192,
+    "Other figures joined the crew, including lookout Bobby Mills, an individual called 'Little Legs', and a contact known as 'TH'."
+   ],
+   [
+    198,
+    "Investigative journalist Duncan Campbell later described DI Alec Eist as one of the most active corrupt Scotland Yard officers of that era."
+   ],
+   [
+    209,
+    "Now let us step back to look at DI Alec Eist, a detective described by journalists as a corrupt Scotland Yard officer."
+   ],
+   [
+    217,
+    "In May 1971, Benjamin Wolfe, a sixty-four-year-old seller of knick-knacks, purchased the lease of a nearby shop for ten thousand pounds."
+   ],
+   [
+    225,
+    "The premises was Le Sac, a leather goods store at 189 Baker Street, situated just two doors down from Lloyds Bank."
+   ],
+   [
+    234,
+    "The gang calculated that the basement of Le Sac was at the exact same subterranean level as the bank's vault floor."
+   ],
+   [
+    239,
+    "Road works in the street caused frequent false alarms, prompting authorities to turn off the trembler alarms in the vault floor."
+   ],
+   [
+    248,
+    "Trembler alarms are electronic sensors designed to detect subtle physical vibrations within solid concrete structures."
+   ],
+   [
+    255,
+    "A contact inside the local security firm tipped off the gang about the exact timings when the vault alarms were offline."
+   ],
+   [
+    265,
+    "On the August bank holiday weekend in 1971, digging commenced from the basement of Le Sac."
+   ],
+   [
+    273,
+    "To avoid being overheard by neighbors or passing pedestrians, the gang dug strictly during weekend hours."
+   ],
+   [
+    282,
+    "The gang hauled eight long tons of excavated earth back into Le Sac, dumping the piles towards the rear of the shop."
+   ],
+   [
+    291,
+    "The tunnel extended forty feet, using the basement floor of the Chicken Inn restaurant directly above as its sturdy ceiling roof."
+   ],
+   [
+    302,
+    "Engineers built the forty-foot passage without timber supports, prompting court prosecutors to later call it a magnificent piece of engineering."
+   ],
+   [
+    313,
+    "On Friday evening, 10 September 1971, the bank closed for the weekend, setting the stage for final entry."
+   ],
+   [
+    321,
+    "The men carved a narrow fifteen-inch entry hole through six inches of solid concrete floor inside Le Sac."
+   ],
+   [
+    330,
+    "Directly under the bank vault, they excavated a wide underground cavity measuring seven by four by five feet."
+   ],
+   [
+    338,
+    "The excruciating physical labor in the subterranean heat caused Gavin to lose two stone in body weight."
+   ],
+   [
+    346,
+    "They positioned the one-hundred-ton jack supported by heavy wooden railway sleepers beneath the concrete vault floor."
+   ],
+   [
+    353,
+    "Unaware of an ancient water well underneath, the intense pressure pushed the tunnel floor down into the well instead."
+   ],
+   [
+    361,
+    "Below the tunnel end lay a forgotten water well, which absorbed the jack's pressure by giving way beneath the floor."
+   ],
+   [
+    369,
+    "Next, they applied the high-temperature thermal lance against the floor, but the thick reinforced concrete stood firm."
+   ],
+   [
+    378,
+    "When heat failed, they drilled multiple holes into the underside of the three-foot-thick vault floor and packed gelignite explosives inside."
+   ],
+   [
+    386,
+    "On Saturday 11 September, they detonated the explosives, timing the blast to coincide with heavy passing street traffic."
+   ],
+   [
+    395,
+    "The explosion blasted a twelve-inch hole straight up through the reinforced concrete into the vault room."
+   ],
+   [
+    405,
+    "Using heavy hammers and chisels, they widened the hole to twelve by fourteen inches to squeeze inside."
+   ],
+   [
+    413,
+    "After clearing heavy blast debris, the men used hand chisels to shape an exit hole measuring twelve by fourteen inches."
+   ],
+   [
+    423,
+    "Lookout Bobby Mills posted himself on a nearby rooftop overlooking Baker Street, maintaining contact using walkie-talkies."
+   ],
+   [
+    433,
+    "Once inside the dark vault, the gang began systematically opening safety deposit boxes filled with cash and jewels."
+   ],
+   [
+    442,
+    "Halfway through this incredible story, please take a brief moment to hit the like button if you are enjoying this deep investigation."
+   ],
+   [
+    450,
+    "Half a mile away on Wimpole Street, amateur radio enthusiast Robert Rowlands turned on his receiver at around eleven o'clock."
+   ],
+   [
+    461,
+    "Suddenly, clear walkie-talkie transmissions cut through his radio speaker, revealing thieves discussing a burglary in progress."
+   ],
+   [
+    469,
+    "Believing a local shop was being robbed, Rowlands phoned his local police station at eleven-thirty to report the chatter."
+   ],
+   [
+    478,
+    "You may be wondering why the local police officer initially dismissed the radio operator's urgent phone call."
+   ],
+   [
+    485,
+    "The answer is simple: local stations frequently received prank calls and false reports from amateur radio hobbyists."
+   ],
+   [
+    492,
+    "The local officer suggested Rowlands record the conversations on tape if he heard anything interesting."
+   ],
+   [
+    499,
+    "Around midnight, Rowlands recorded an intense argument between the gang inside and their lookout on the roof."
+   ],
+   [
+    508,
+    "The lookout complained about cutting fumes and fatigue, shouting: 'Money may be your God, but it's not mine, and I'm fucking off!'"
+   ],
+   [
+    516,
+    "The gang reasoned over the radio that even if security interrupted them later, each member would still keep three hundred thousand pounds."
+   ],
+   [
+    526,
+    "A woman's voice and a fourth senior gang member intervened over the airwaves, convincing the lookout to stay overnight."
+   ],
+   [
+    533,
+    "The thieves reported over the radio that they had opened ninety percent of the easy boxes, leaving the hard ones."
+   ],
+   [
+    543,
+    "At two o'clock in the morning on Sunday 12 September, Rowlands bypassed local police and phoned Scotland Yard directly."
+   ],
+   [
+    550,
+    "Detectives from the Flying Squad arrived at his flat and listened to the tapes, confirming a bank heist was happening."
+   ],
+   [
+    559,
+    "Officers remained with Rowlands until eight-thirty Sunday morning, when the gang resumed radio contact with their lookout."
+   ],
+   [
+    565,
+    "Flying Squad detectives remained inside the Wimpole Street flat until morning, recording live transmissions as the thieves prepared to finish."
+   ],
+   [
+    574,
+    "Meanwhile, police mobilized an unprecedented manhunt, searching seven hundred and fifty banks across an eight-mile radius."
+   ],
+   [
+    583,
+    "During Sunday morning, a waiter from the adjacent Chicken Inn restaurant heard noises and peered into bank windows."
+   ],
+   [
+    590,
+    "Shortly after, officers with Rowlands heard a final transmission: 'Would you like to change to the other channel, over'."
+   ],
+   [
+    602,
+    "At three-thirty Sunday afternoon, police and bank managers arrived to check the Lloyds branch at 185 Baker Street."
+   ],
+   [
+    609,
+    "The vault door appeared completely secure from the outside, locked shut by an automatic weekend time lock."
+   ],
+   [
+    616,
+    "Because the vault was time-locked, officials could not open the heavy door to inspect the interior until Monday morning."
+   ],
+   [
+    622,
+    "Detectives later suspected the gang remained trapped inside the vault in total silence, alerted by their rooftop lookout's radio warning."
+   ],
+   [
+    630,
+    "Police suspect the burglars were still inside the subterranean vault at that exact moment, remaining silently hidden."
+   ],
+   [
+    637,
+    "On Monday morning, 13 September, bank staff opened the vault and discovered complete destruction across the room."
+   ],
+   [
+    644,
+    "Out of roughly one thousand deposit boxes, two hundred and sixty-eight lay smashed open and completely emptied."
+   ],
+   [
+    652,
+    "Lord Hailsham, who served as the Lord Chancellor and senior head of the British judiciary, was among the victims robbed."
+   ],
+   [
+    660,
+    "Total property stolen was estimated between 1.25 million and 3 million pounds, with only 231,000 ever recovered by police."
+   ],
+   [
+    672,
+    "The burglars concentrated exclusively on cracking private safety deposit boxes, leaving the bank's massive main safe completely untouched."
+   ],
+   [
+    681,
+    "Interestingly, eight box owners flatly refused to allow police to record their names or list what was inside their boxes."
+   ],
+   [
+    689,
+    "Scotland Yard deployed up to one hundred and twenty detectives divided across four specialized investigative teams."
+   ],
+   [
+    699,
+    "Forensic officers cataloged eight hundred pieces of physical evidence left behind, including the thermal lance and walkie-talkies."
+   ],
+   [
+    709,
+    "Detectives believed a female accomplice coordinated radio traffic from a separate location while forensic teams logged oxyacetylene torches left behind."
+   ],
+   [
+    720,
+    "Investigators quickly traced the lease documents of Le Sac and discovered Benjamin Wolfe had signed using his real name."
+   ],
+   [
+    729,
+    "Informers provided crucial tips linking Anthony Gavin to the crime and pointing to a newly acquired London pub."
+   ],
+   [
+    737,
+    "One key suspect escaped to France and Italy, remaining beyond reach because Britain lacked extradition treaties with those countries."
+   ],
+   [
+    745,
+    "In late October 1971, police surveillance teams observed Reg Tucker hand over a bag of cash to two men."
+   ],
+   [
+    755,
+    "Police arrested Abdullah Hashan Gangji and Ackbar Mohammad Ali Gangji, recovering 32,000 pounds in stolen notes."
+   ],
+   [
+    763,
+    "Within forty-eight hours, officers raided locations across London, arresting Gavin, Tucker, Stephens, and Wolfe."
+   ],
+   [
+    772,
+    "Scotland Yard evaluated prosecuting radio operator Robert Rowlands for unlicensed listening, but Lloyds Bank ultimately awarded him twenty-five hundred pounds."
+   ],
+   [
+    785,
+    "The trial opened at the Old Bailey on 2 January 1973 for the four gang members and the two Gangji family members."
+   ],
+   [
+    793,
+    "Stephens, Tucker, and Gavin pleaded guilty to burglary and explosives charges, while Wolfe and the Gangjis pleaded not guilty."
+   ],
+   [
+    800,
+    "On 26 January 1973, Gavin, Tucker, and Stephens received twelve-year prison sentences; Wolfe received eight years due to age."
+   ],
+   [
+    815,
+    "The two Gangjis were acquitted after convincing the jury they acted merely as couriers for a Swiss financial firm."
+   ],
+   [
+    824,
+    "Police continued searching five years for an unidentified woman and other gang members, but made no further arrests."
+   ],
+   [
+    832,
+    "Lloyds Bank insurers offered a thirty-thousand-pound reward for information, yet five years of police enquiries yielded no further arrests."
+   ],
+   [
+    843,
+    "In March 1973, sixty-four safety deposit box victims filed a civil lawsuit against Lloyds Bank seeking 500,000 pounds."
+   ],
+   [
+    851,
+    "By 1977, one hundred and thirty-eight plaintiffs joined the suit, alleging shocking negligence during property identification."
+   ],
+   [
+    863,
+    "Another customer reported finding a lost ring inside a wastepaper bin while unsupervised claimants argued over identical pair of candlesticks."
+   ],
+   [
+    873,
+    "Four days into the trial, the judge personally visited the bank, adjourned the case indefinitely, and never resumed proceedings."
+   ],
+   [
+    881,
+    "In 1977, Scotland Yard appointed Commander Bert Wickstead to investigate claims that corrupt officers stole one million pounds of stolen gems."
+   ],
+   [
+    892,
+    "Sensational rumours claimed the government issued a D-Notice to censor the press, though journalist Duncan Campbell confirmed none was issued."
+   ],
+   [
+    900,
+    "Persistent urban folklore alleged boxes contained compromising royal photos or politician scandals, but zero evidence supports these claims."
+   ],
+   [
+    910,
+    "The 2015 Hatton Garden deposit burglary bore striking similarities to Baker Street, involving an older Brian Reader using heavy drilling gear."
+   ],
+   [
+    920,
+    "When we weigh the evidence, official records confirm an extraordinarily audacious break-in took place, while dramatic rumours of royal blackmail lack any solid factual proof."
+   ],
+   [
+    931,
+    "This historic event reminds us that even the most formidable physical defences can be compromised by human oversight and meticulous patience."
+   ],
+   [
+    939,
+    "Today, over eight hundred pages of official investigation files remain locked in the National Archives until January 2071."
+   ],
+   [
+    953,
+    "Do you think those missing documents conceal government blunders or protected secrets? Tell us in the comments, and subscribe for more deep factual mysteries."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "hZZEHDNXuFY",
+    "title": "The Walkie-Talkie Bank Heist",
+    "hook": "Secrets Heard on Radio"
+   },
+   {
+    "id": "AHPsp6ElP_4",
+    "title": "Amateur Radio Catches Bank Thieves",
+    "hook": "Broadcast Over the Airwaves"
+   },
+   {
+    "id": "ChKbnzYf4fI",
+    "title": "Why Are the Baker Street Files Locked?",
+    "hook": "Sealed Until 2071"
    }
   ]
  }
