@@ -612,9 +612,10 @@ if __name__ == "__main__":
     for m in made: m["caption"] = "\n\n".join(x for x in (m["title"], m["hook"], LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "", tags) if x)
     if up:
         shared = [f"{k}: {'OK' if ok else 'FAILED (the YouTube permission may be missing: SETUP_NEW.md, step 3)'}" for k, ok in done.items()]
-        shared += social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
-                              [publish_time(h) for h in (2, 7, 24)], publish_time(), f"https://youtu.be/{vid}")
-        shared += social.share_pictures(CHANNEL, gemini, script, f"https://youtu.be/{vid}", publish_time(social.PICTURES_LATER),
+        lines, full_video = social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
+                              [publish_time(h) for h in (2, 7, 24)], publish_time(), vid)
+        shared += lines
+        shared += social.share_pictures(CHANNEL, gemini, script, full_video, publish_time(social.PICTURES_LATER),
                                         LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "")
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"
            f"Topic: {script.get('wiki','')} [{script.get('mode','')}]\nThumbnail design: {script.get('thumb_style','-')}\nLength: {total/60:.1f} min\nShorts: {len(made)} made, {len(short_ids)} uploaded")

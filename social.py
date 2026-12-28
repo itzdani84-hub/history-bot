@@ -11,6 +11,7 @@ import requests
 VERSION = os.getenv("GRAPH_VERSION") or "v26.0"
 GRAPH, VIDEO = f"https://graph.facebook.com/{VERSION}", f"https://graph-video.facebook.com/{VERSION}"
 QUEUE = Path("social_queue")
+POSTS = QUEUE / "posts"                  # one small file per video: the number of every post, to look up its views later
 UTC = datetime.timezone.utc
 
 
@@ -76,30 +77,57 @@ def facebook_reel(page, token, path, title, description, at, thumb=None):
     return s["video_id"]
 
 
-def share(channel, long_path, title, description, shorts, times, long_time, link=""):
-    """shorts = [{path, hook, title, caption}], times = when each Short goes out, link = the full video, put at the
-    end of each Facebook Short's text (links cannot be opened on Instagram). Returns lines for the Telegram report.
-    Nothing here can stop the run: YouTube is already done."""
+def remember(channel, run, change):
+    """Saves post numbers for learning later. A problem here is only printed."""
+    try:
+        POSTS.mkdir(parents=True, exist_ok=True)
+        f = POSTS / f"{channel}-{run}.json"
+        data = json.loads(f.read_text()) if f.exists() else {"channel": channel, "run": run, "shorts": []}
+        change(data)
+        f.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    except Exception as e: print("post number not saved:", str(e)[:150])
+
+
+def facebook_link(token, video_id):
+    """The address of a video on Facebook. It opens for everyone once the video is public."""
+    try:
+        path = check(requests.get(f"{GRAPH}/{video_id}", params={"fields": "permalink_url"}, headers={"Authorization": f"OAuth {token}"}, timeout=60)).get("permalink_url") or ""
+        if path.startswith("/"): return "https://www.facebook.com" + path
+        if path.startswith("https://"): return path
+    except Exception as e: print("Facebook address not read:", str(e)[:150])
+    return f"https://www.facebook.com/watch/?v={video_id}"
+
+
+def share(channel, long_path, title, description, shorts, times, long_time, youtube_id):
+    """shorts = [{path, hook, title, caption, id}], times = when each Short goes out. Each Facebook Short's text ends with a link to
+    the full video on Facebook, or on YouTube if Facebook did not take it (links cannot be opened on Instagram).
+    Returns (lines for the Telegram report, that link). Nothing here can stop the run: YouTube is already done."""
     page, token, ig = keys(channel)
     lines = []
-    full = f"\n\n{WORDS[channel][0]}\n{link}" if link else ""
+    link, run = f"https://youtu.be/{youtube_id}", os.getenv("GITHUB_RUN_ID", "local")
+    posts = {"date": datetime.datetime.now(UTC).date().isoformat(), "title": title, "youtube": youtube_id,
+             "shorts": [{"youtube": m.get("id"), "title": m["title"], "hook": m["hook"]} for m in shorts]}
 
     def attempt(what, job):
-        try: job(); lines.append(f"{what}: OK")
+        number = None
+        try: number = job(); lines.append(f"{what}: OK")
         except Exception as e: lines.append(f"{what}: FAILED {str(e)[:200]}")
         print(lines[-1])
+        return number
 
     if page and token:
-        attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, description, long_time, Path(long_path).with_name("thumb.jpg")))
+        posts["facebook"] = attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, description, long_time, Path(long_path).with_name("thumb.jpg")))
+        if posts["facebook"]: link = facebook_link(token, posts["facebook"])
+        full = f"\n\n{WORDS[channel][0]}\n{link}"
         for n, (m, at) in enumerate(zip(shorts, times), 1):
-            attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"] + full, at, m.get("thumb")))
+            posts["shorts"][n - 1]["facebook"] = attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"] + full, at, m.get("thumb")))
     if ig and token and shorts:
         QUEUE.mkdir(exist_ok=True)
-        run = os.getenv("GITHUB_RUN_ID", "local")
         items = [{"due": at.isoformat(), "file": Path(m["path"]).name, "caption": m["caption"][:2200], "tries": 0} for m, at in zip(shorts, times)]
         (QUEUE / f"{channel}-{run}.json").write_text(json.dumps({"channel": channel, "run": run, "items": items}, ensure_ascii=False, indent=1))
         lines.append(f"Instagram: {len(items)} Shorts waiting for their times"); print(lines[-1])
-    return lines
+    remember(channel, run, lambda d: d.update(posts))
+    return lines, link
 
 
 # ---------- the picture post (Facebook only) ----------
@@ -197,7 +225,8 @@ def share_pictures(channel, gemini, script, link, at, note=""):
         text, wanted = picture_text(channel, gemini, script, found)
         full, ai = WORDS[channel]
         message = "\n\n".join(x for x in (script["title"], text, note, script.get("question", ""), " ".join(script.get("hashtags", [])[:4]), ai, f"{full}\n{link}") if x)
-        facebook_album(page, token, strongest_first(gemini, four(found, wanted)), message, at)
+        number = facebook_album(page, token, strongest_first(gemini, four(found, wanted)), message, at)
+        remember(channel, os.getenv("GITHUB_RUN_ID", "local"), lambda d: d.update(facebook_pictures=str(number).split("_")[-1]))
         line = "Facebook pictures: OK"
     except Exception as e: line = f"Facebook pictures: FAILED {str(e)[:200]}"
     print(line)
@@ -240,8 +269,9 @@ def instagram_upload(user, auth, path, caption):
 
 
 def instagram_publish(user, auth, box):
-    """The only step that posts. Sent once: after an unclear answer it asks whether the post went out, so it cannot post twice."""
-    try: check(requests.post(f"{GRAPH}/{user}/media_publish", headers=auth, timeout=120, data={"creation_id": box}))
+    """The only step that posts. Sent once: after an unclear answer it asks whether the post went out, so it cannot post twice.
+    Returns the number of the post, or None when only the question confirmed it."""
+    try: return check(requests.post(f"{GRAPH}/{user}/media_publish", headers=auth, timeout=120, data={"creation_id": box})).get("id")
     except Exception as e:
         time.sleep(15)
         r = requests.get(f"{GRAPH}/{box}", headers=auth, timeout=60, params={"fields": "status_code"})
@@ -280,7 +310,7 @@ def post_due():
         if not (token and ig): continue
         try:
             path = next(fetch(data["run"]).rglob(item["file"]))
-            instagram_reel(ig, token, path, item["caption"])
+            number = instagram_reel(ig, token, path, item["caption"])
             item["done"] = "posted"; posted.add(data["channel"]); print("posted", item["file"], "from run", data["run"])
             news = (f"✅ Instagram ({data['channel']}): posted\n\n{item['caption']}")
         except Exception as e:
@@ -288,6 +318,11 @@ def post_due():
             if item["tries"] >= 3: item["done"] = "gave up"
             news = (f"❌ Instagram ({data['channel']}): FAILED, {'giving up after 3 tries' if item.get('done') else 'will try again'}\n{failed[-1]}\n\n{item['caption']}")
         f.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+        if item.get("done") == "posted":
+            def add(d, n=data["items"].index(item)):
+                while len(d["shorts"]) <= n: d["shorts"].append({})
+                d["shorts"][n]["instagram"] = number
+            remember(data["channel"], data["run"], add)
         tg.send(news)                                          # after saving: a slow Telegram can never cause a second post
     for f in QUEUE.glob("*.json"):
         if all(i.get("done") for i in json.loads(f.read_text())["items"]): f.unlink()
