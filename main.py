@@ -125,16 +125,21 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
                     except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
                 args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t" and not here) for i, p in jobs]
-                t0 = time.time(); drawn = list(flux.make.starmap(args, return_exceptions=True))
+                t0 = time.time(); came = []
+                for d in flux.make.starmap(args, return_exceptions=True): drawn.append(d); came.append(time.time())
                 lost = [n for n, d in enumerate(drawn) if not isinstance(d, (bytes, tuple))]
                 if lost and len(lost) < len(jobs) // 4:                         # there are no spare pictures any more, so a failed one gets a second try
                     print("drawing again:", len(lost), repr(drawn[lost[0]])[:150])
                     try:
                         for n, d in zip(lost, list(flux.make.starmap([args[n] for n in lost], return_exceptions=True))): drawn[n] = d
                     except Exception as e: print("second try failed:", type(e).__name__)
+                try:
+                    half = len(came) // 2
+                    if half > 1: print(f"seconds per picture: first half {(came[half - 1] - t0) / half:.2f} (with the start), second half {(came[-1] - came[half - 1]) / (len(came) - half):.2f} | way:", flux.how.remote())
+                except Exception as e: print("drawing speed not known:", type(e).__name__)
                 print(f"drawing took {time.time() - t0:.0f} s for {len(jobs)} pictures; {full - (len(jobs) - len(tj))} that would never be seen were left out")
         except Exception as e:
-            if not drawn: raise                                             # pictures that already arrived are kept
+            if len(drawn) < len(jobs) * 0.75: raise                         # nearly all pictures arrived: keep them
             print("Modal closed with an error:", repr(e)[:150])
         t0 = time.time()                                                    # Modal is closed from here on, so nothing below costs anything
         for n, ((i, _), data) in enumerate(zip(jobs, drawn)):

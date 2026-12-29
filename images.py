@@ -1,5 +1,6 @@
 import io, modal
 app = modal.App("reel-images")
+FASTER = True            # prepares the picture AI for this card at the start, then every picture is quicker. False = the plain way
 image = (modal.Image.debian_slim(python_version="3.12")
     .pip_install("torch", "torchvision", "diffusers>=0.37", "transformers", "accelerate", "sentencepiece", "protobuf", "pillow", "ftfy", "imageio", "imageio-ffmpeg", "numpy")
     .env({"HF_HOME": "/cache"}))
@@ -14,6 +15,10 @@ class Flux:
         self.drawing, self.measuring = threading.Lock(), threading.Lock()      # each model still works on one picture at a time
         from diffusers import Flux2KleinPipeline
         self.pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-4B", torch_dtype=torch.bfloat16).to("cuda")
+        self.faster, self.note = False, "plain"
+        if FASTER:
+            try: self.pipe.transformer.compile_repeated_blocks(fullgraph=True, dynamic=False); self.faster, self.note = True, "faster"
+            except Exception as e: self.note = "plain, could not prepare: " + repr(e)[:200]
         self.depth = None                    # loaded only if GitHub cannot measure the depth itself (depth.py)
 
     def near_far(self, img):
@@ -30,6 +35,23 @@ class Flux:
             return out.getvalue()
         except Exception as e: print("no depth:", repr(e)[:200]); return None
 
+    def draw(self, **how):
+        """One picture. If the faster way ever fails, this and all later pictures are drawn the plain way."""
+        try: return self.pipe(**how).images[0]
+        except Exception as e:
+            if not self.faster: raise
+            self.faster, self.note = False, "plain, the faster way failed: " + repr(e)[:300]
+            print(self.note)
+            for m in self.pipe.transformer.modules(): m._compiled_call_impl = None        # forget the prepared version
+        import torch
+        torch.cuda.empty_cache()                 # outside the except, so the failed picture's memory is free again
+        return self.pipe(**how).images[0]
+
+    @modal.method()
+    def how(self):
+        """For the log: faster or plain."""
+        return self.note
+
     @modal.method()
     def make(self, prompt: str, ref: bytes = None, size: tuple = (1920, 1088), depth: bool = False):
         """ref: a portrait of the main person. When given, the picture shows that same face.
@@ -39,6 +61,6 @@ class Flux:
             from PIL import Image
             extra["image"] = Image.open(io.BytesIO(ref)).convert("RGB")
             prompt = "A new scene with a new camera angle. The main person is the same person as in the reference image (same face, hair and clothes). " + prompt
-        with self.drawing: img = self.pipe(prompt=prompt, width=size[0], height=size[1], num_inference_steps=4, guidance_scale=1.0, **extra).images[0]
+        with self.drawing: img = self.draw(prompt=prompt, width=size[0], height=size[1], num_inference_steps=4, guidance_scale=1.0, **extra)
         out = io.BytesIO(); img.save(out, "JPEG", quality=90)
         return (out.getvalue(), self.near_far(img)) if depth else out.getvalue()
