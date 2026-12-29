@@ -572,6 +572,8 @@ if __name__ == "__main__":
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
     learn_from_results(hist)
+    try: import learn; print(learn.status(hist))
+    except Exception as e: print("learning status skipped:", repr(e)[:120])
     script = write_script(hist)
     if PREVIEW:                                                  # the cold open, the title card, a little of the story, and up to 2 later scenes that show the graphics
         later = script["scenes"][9:]

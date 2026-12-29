@@ -3,16 +3,43 @@ Needs the wider YouTube permission (see SETUP_NEW.md). Without it everything her
 import csv, datetime, io
 import requests
 
-MIN_VIEWS = 50          # less than this is noise, not a lesson
+# Strict on purpose: a video with few views says more about luck than about the video, so it teaches nothing, neither good nor bad.
+MIN_VIEWS = 200         # a long video below this is ignored
+MIN_SHORT_VIEWS = 300   # a Short below this is ignored
+MIN_SHOWN = 1000        # a click rate counts only when YouTube showed the thumbnail this often
+MIN_DAYS = 7            # a younger video is still collecting views, so it is not judged yet
+MIN_VIDEOS = 3          # one or two videos are not a pattern: no lesson before this many count
+MIN_COMPARE = 5         # best and worst are named only when this many can be compared
 REASONS_A_RUN = 3       # how many videos are studied in one run (each one is a Gemini request)
-SHORT_DAYS = 3          # a Short needs this long to collect views before it is compared with others
+
+
+def old_enough(h):
+    return h.get("date", "9") <= (datetime.date.today() - datetime.timedelta(days=MIN_DAYS)).isoformat()
+
+
+def counts(h):
+    """True if a long video has enough views and age to teach something."""
+    return bool(h.get("id")) and old_enough(h) and h.get("views", 0) >= MIN_VIEWS
+
+
+def middle_of(numbers):
+    s = sorted(numbers); n = len(s)
+    return (s[n // 2] + s[(n - 1) // 2]) / 2 if s else 0
+
+
+def top_topics(hist):
+    """Videos that clearly beat the channel's usual views (twice as many), best first. Empty until enough videos are old enough."""
+    old = [h for h in hist if h.get("id") and old_enough(h) and "views" in h][-30:]
+    if len(old) < MIN_COMPARE: return []
+    usual = middle_of([h["views"] for h in old])
+    return sorted([h for h in old if counts(h) and h["views"] >= 2 * usual], key=lambda h: -h["views"])[:5]
 
 
 def retention(analytics, hist):
     """Fills in the watch time of each video. Returns {video id: [[part of the video 0..1, share still watching], ...]}."""
     curves = {}
     today = datetime.date.today().isoformat()
-    for h in [h for h in hist if h.get("id")][-15:]:
+    for h in [h for h in hist if counts(h)][-15:]:
         try:
             base = dict(ids="channel==MINE", startDate="2020-01-01", endDate=today, filters=f"video=={h['id']}")
             r = analytics.reports().query(metrics="views,averageViewPercentage", **base).execute().get("rows")
@@ -29,11 +56,11 @@ def retention(analytics, hist):
                     h["drop_line"] = next((text for start, text in reversed(h["marks"]) if start <= t), "")
         except Exception as e:
             print("watch-time learning skipped:", str(e)[:160]); return curves
-    for x in [x for h in hist[-15:] for x in h.get("shorts", []) if x.get("views", 0) >= MIN_VIEWS]:
+    for x in [x for h in hist[-15:] for x in h.get("shorts", []) if old_enough(h) and x.get("views", 0) >= MIN_SHORT_VIEWS][-30:]:
         try:
             r = analytics.reports().query(metrics="views,averageViewPercentage", ids="channel==MINE", startDate="2020-01-01", endDate=today,
                                           filters=f"video=={x['id']}").execute().get("rows")
-            if r and r[0][0] >= MIN_VIEWS: x["watched_pct"] = round(r[0][1], 1)
+            if r and r[0][0] >= MIN_SHORT_VIEWS: x["watched_pct"] = round(r[0][1], 1)
         except Exception as e:
             print("Shorts watch-time skipped:", str(e)[:160]); break
     return curves
@@ -113,48 +140,74 @@ def clicks(reporting, creds_token, hist):
                 v[0] += n; v[1] += n * float(row.get("video_thumbnail_impressions_ctr") or 0)
         for h in hist:
             v = seen.get(h.get("id"))
-            if v and v[0] >= 200: h["ctr"] = round(v[1] / v[0], 4); got += 1
-        print("click rate known for", got, "videos")
+            if v and v[0] > 0: h["ctr"] = round(v[1] / v[0], 4); h["shown"] = int(v[0]); got += v[0] >= MIN_SHOWN
+        print("click rate known well enough for", got, "videos")
     except Exception as e:
         print("click learning skipped:", str(e)[:160])
 
 
-def split(items):
-    """The best (up to 3) and the worst (up to 2) of a list sorted best first. Nothing is ever in both."""
-    k = min(3, len(items) // 2)
-    return items[:k], items[k:][-2:]
+def apart(items, value, step):
+    """(best up to 3, worst up to 2) that are clearly better or worse than the usual one. Small differences are left out."""
+    usual = middle_of([value(x) for x in items]); order = sorted(items, key=lambda x: -value(x))
+    return [x for x in order if value(x) >= usual * step][:3], [x for x in order if value(x) <= usual / step][-2:]
+
+
+def clicked(hist):
+    """Videos whose click rate is above the channel's by much more than luck can explain (3 times the usual wobble), best first."""
+    known = [h for h in hist if h.get("ctr") is not None and h.get("shown", 0) >= MIN_SHOWN and old_enough(h)]
+    if len(known) < MIN_COMPARE: return []
+    out = []
+    for h in known:
+        rest = [x for x in known if x is not h]; n = sum(x["shown"] for x in rest); p = sum(x["ctr"] * x["shown"] for x in rest) / n
+        luck = 3 * (p * (1 - p) * (1 / n + 1 / h["shown"])) ** 0.5
+        if h["ctr"] > p + luck: out.append(h)
+    return sorted(out, key=lambda h: -h["ctr"])[:3]
 
 
 def shorts_notes(hist):
-    """Which Shorts did well. Views work with the normal permission; watch time is added when it is known."""
-    old = (datetime.date.today() - datetime.timedelta(days=SHORT_DAYS)).isoformat()
-    done = sorted([x for h in hist[-30:] if h.get("date", "9") <= old for x in h.get("shorts", []) if "views" in x], key=lambda x: -x["views"])
-    if len(done) < 4 or done[0]["views"] < MIN_VIEWS: return []
+    """Which Shorts did well. Only Shorts with enough views and age are compared, and only clear differences are named."""
+    done = [x for h in hist[-30:] if old_enough(h) for x in h.get("shorts", []) if x.get("views", 0) >= MIN_SHORT_VIEWS]
+    if len(done) < MIN_COMPARE: return []
     show = lambda x: f"{x['title']} [{x.get('hook', '')}] ({x['views']} views" + (f", {x['watched_pct']:.0f}% watched)" if x.get("watched_pct") else ")")
-    best, worst = split(done)
-    return ["Our Shorts with the most views, title [words on top]: " + "; ".join(map(show, best)) + ". Choose moments, hooks and titles for the new Shorts that work the same way, without copying them.",
-            "Our Shorts with the fewest views: " + "; ".join(map(show, worst)) + ". Avoid that kind."]
+    best, _ = apart(done, lambda x: x["views"], 2)
+    seen = [x for x in done if x.get("watched_pct")]
+    _, worst = apart(seen, lambda x: x["watched_pct"], 1.25) if len(seen) >= MIN_COMPARE else ([], [])        # weak = people swiped away, not just few views
+    worst = [x for x in worst if x not in best]; out = []
+    if best: out.append("Our Shorts with the most views, title [words on top]: " + "; ".join(map(show, best)) + ". Choose moments, hooks and titles for the new Shorts that work the same way, without copying them.")
+    if worst: out.append("Our Shorts that people left early: " + "; ".join(map(show, worst)) + ". Avoid that kind.")
+    return out
 
 
 def notes(hist):
-    """A short lesson for the writer. Empty until there is enough data."""
-    out = []
-    watched = sorted([h for h in hist if h.get("watched_pct")], key=lambda h: -h["watched_pct"])
-    if len(watched) >= 3:
-        best, worst = split(watched)
-        out.append("Viewers watched most of: " + "; ".join(h["title"] for h in best))
-        out.append("Viewers left early on: " + "; ".join(h["title"] for h in worst))
-    for h in [h for h in hist if h.get("why") or h.get("drop_line")][-3:]:
-        why = h.get("why", {})
-        if any(why.get(k) for k in ("stayed", "left", "next_time")):
-            out.append(f"From our video \"{h['title']}\" (likely reasons, not certain):" + "".join(f" {label}: {why[k]}" for k, label in
-                       (("stayed", "Viewers stayed"), ("left", "Viewers left"), ("next_time", "Next time")) if why.get(k)))
-        elif h.get("drop_line"):
-            out.append(f"Many viewers of \"{h['title']}\" left around this line: \"{h['drop_line'][:200]}\".")
-    low = [h["left_at_30s"] for h in hist[-10:] if h.get("left_at_30s")]
-    if low: out.append(f"Only about {round(sum(low) / len(low))}% are still watching after 30 seconds, so make the opening stronger.")
-    ctr = sorted([h for h in hist if h.get("ctr")], key=lambda h: -h["ctr"])
-    if len(ctr) >= 3:
-        out.append("Titles and thumbnail words that got the most clicks: " + "; ".join(f"{h['title']} [{h.get('thumb_text', '')}]" for h in ctr[:3]))
+    """A short lesson for the writer. Empty until there is enough solid data."""
+    out = []; solid = [h for h in hist if counts(h)]
+    watched = [h for h in solid if h.get("watched_pct")]
+    if len(watched) >= MIN_COMPARE:
+        best, worst = apart(watched, lambda h: h["watched_pct"], 1.25)
+        if best: out.append("Viewers watched most of: " + "; ".join(h["title"] for h in best))
+        if worst: out.append("Viewers left early on: " + "; ".join(h["title"] for h in worst))
+    studied = [h for h in solid if h.get("curve_views", 0) >= MIN_VIEWS]
+    if len(studied) >= MIN_VIDEOS:
+        lines = []
+        for h in [h for h in studied if h.get("why", {}).get("views", 0) >= MIN_VIEWS or h.get("drop_line")][-5:]:
+            why = h.get("why", {}) if h.get("why", {}).get("views", 0) >= MIN_VIEWS else {}
+            if any(why.get(k) for k in ("stayed", "left", "next_time")):
+                lines.append(f"From our video \"{h['title']}\" (likely reasons, not certain):" + "".join(f" {label}: {why[k]}" for k, label in
+                             (("stayed", "Viewers stayed"), ("left", "Viewers left"), ("next_time", "Next time")) if why.get(k)))
+            elif h.get("drop_line"):
+                lines.append(f"Many viewers of \"{h['title']}\" left around this line: \"{h['drop_line'][:200]}\".")
+        if len(lines) > 1: lines.append("Follow a lesson only if at least two of these videos point the same way. What only one video shows may be chance, so ignore it.")
+        out += lines
+        low = [h["left_at_30s"] for h in studied[-10:] if h.get("left_at_30s")]
+        if len(low) >= MIN_VIDEOS and middle_of(low) < 60: out.append(f"Only about {round(middle_of(low))}% are still watching after 30 seconds, so make the opening stronger.")
+    ctr = clicked(hist)
+    if ctr: out.append("Titles and thumbnail words that clearly got more clicks: " + "; ".join(f"{h['title']} [{h.get('thumb_text', '')}]" for h in ctr))
     out += shorts_notes(hist)
     return ("LESSONS FROM OUR EARLIER VIDEOS:\n" + "\n".join(out)) if out else ""
+
+
+def status(hist):
+    """One line for the log: how much solid data there is."""
+    shorts = sum(x.get("views", 0) >= MIN_SHORT_VIEWS for h in hist if old_enough(h) for x in h.get("shorts", []))
+    return (f"LEARNING: {sum(map(counts, hist))} long videos count ({MIN_VIEWS}+ views, {MIN_DAYS}+ days), {shorts} Shorts count ({MIN_SHORT_VIEWS}+ views). "
+            + ("Lessons are used." if notes(hist) else "Not enough yet, so no lessons are used."))

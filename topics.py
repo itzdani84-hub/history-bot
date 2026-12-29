@@ -225,7 +225,7 @@ def choose(gemini, gemini_search, hist, taken_all, n):
     taken = {str(t).strip().lower() for t in taken_all if t}
     channel_used = {str(h.get("wiki", "")).strip().lower() for h in hist}
     used_text = sorted(taken)[-120:]
-    best = [h.get("title", "") for h in sorted([h for h in hist if h.get("views", 0) >= learn.MIN_VIEWS], key=lambda h: h["views"], reverse=True)[:5]]   # fewer views is luck
+    best = [h.get("title", "") for h in learn.top_topics(hist)]          # clearly better than usual, never luck
     try:
         cands = collect(gemini, gemini_search, category, used_text, best)
     except BaseException as e:
