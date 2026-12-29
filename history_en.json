@@ -442,7 +442,9 @@
     "If you were trapped without hope at twelve thousand feet, could you make the cho"
    ]
   ],
-  "views": 5
+  "views": 5,
+  "ctr": 0.5,
+  "shown": 4
  },
  {
   "title": "Southern Airways Flight 932: The Fatal 1970 Descent",
@@ -889,22 +891,24 @@
     "id": "lNaKQgXGYEw",
     "title": "The Final Seconds of Flight 932",
     "hook": "The Deadliest Sports Tragedy",
-    "views": 3
+    "views": 5
    },
    {
     "id": "gChOXmI9nY8",
     "title": "Why Did Flight 932 Keep Descending?",
     "hook": "Into the Fog",
-    "views": 52
+    "views": 54
    },
    {
     "id": "XyitAnVe74w",
     "title": "The Legacy of the Marshall Fountain",
     "hook": "Never Forgotten",
-    "views": 46
+    "views": 47
    }
   ],
-  "views": 2
+  "views": 2,
+  "ctr": 0.0,
+  "shown": 6
  },
  {
   "title": "Dyatlov Pass Incident: What Killed the 9 Hikers in 1959?",
@@ -1327,22 +1331,24 @@
     "id": "8CtndytgfvU",
     "title": "Why Did Nine Hikers Flee Their Tent?",
     "hook": "Fleeing into minus forty degrees",
-    "views": 5
+    "views": 6
    },
    {
     "id": "Mchs8x2qmqc",
     "title": "The Discovery of the Dyatlov Campsite",
     "hook": "Slashed from the inside",
-    "views": 12
+    "views": 13
    },
    {
     "id": "XOg8IZR1E-8",
     "title": "The Shocking Secrets in the Ravine",
     "hook": "Found under four meters of snow",
-    "views": 0
+    "views": 2
    }
   ],
-  "views": 0
+  "views": 0,
+  "ctr": 0.0,
+  "shown": 37
  },
  {
   "title": "Baker Street Robbery 1971: The Tunnel Heist Recorded Live",
@@ -1800,17 +1806,527 @@
    {
     "id": "hZZEHDNXuFY",
     "title": "The Walkie-Talkie Bank Heist",
-    "hook": "Secrets Heard on Radio"
+    "hook": "Secrets Heard on Radio",
+    "views": 4
    },
    {
     "id": "AHPsp6ElP_4",
     "title": "Amateur Radio Catches Bank Thieves",
-    "hook": "Broadcast Over the Airwaves"
+    "hook": "Broadcast Over the Airwaves",
+    "views": 3
    },
    {
     "id": "ChKbnzYf4fI",
     "title": "Why Are the Baker Street Files Locked?",
-    "hook": "Sealed Until 2071"
+    "hook": "Sealed Until 2071",
+    "views": 0
+   }
+  ],
+  "views": 5
+ },
+ {
+  "title": "Challenger Disaster 1986: The Fatal Warning NASA Ignored",
+  "wiki": "Space Shuttle Challenger disaster",
+  "mode": "history",
+  "famous": true,
+  "thumb_style": "impact",
+  "thumb_text": "THEY WERE WARNED",
+  "date": "2026-12-29",
+  "id": "Zvw-x7ncq8s",
+  "length": 1032,
+  "marks": [
+   [
+    0,
+    "Seventy-three seconds after liftoff, a giant cloud of white vapor consumes the sky."
+   ],
+   [
+    7,
+    "Inside the falling cabin, seven crew members were still alive and breathing."
+   ],
+   [
+    13,
+    "Engineers had warned managers the night before that cold weather would be fatal."
+   ],
+   [
+    19,
+    "NASA ignored those warnings and launched the shuttle into freezing temperatures anyway."
+   ],
+   [
+    24,
+    "How could a known rubber seal defect destroy America's proudest space vehicle?"
+   ],
+   [
+    30,
+    "It is January 1986 at Kennedy Space Center on the coast of Florida."
+   ],
+   [
+    36,
+    "The Space Shuttle was designed to make space travel routine, flying scientific payloads and communication satellites."
+   ],
+   [
+    45,
+    "The giant orange external tank supplied liquid hydrogen and liquid oxygen to three main engines, while two orbital maneuvering engines guided orbital flight."
+   ],
+   [
+    55,
+    "Challenger, designated OV-099, was the second operational shuttle orbiter built by NASA."
+   ],
+   [
+    63,
+    "Morton Thiokol manufactured the solid rocket boosters in Utah, shipping them in four segments to be assembled with tang-and-clevis joints at Florida."
+   ],
+   [
+    71,
+    "For mission STS-51-L, seven individuals stepped forward with standard hopes and immense pride."
+   ],
+   [
+    79,
+    "Commanding the flight was Dick Scobee, accompanied by pilot Michael Smith."
+   ],
+   [
+    85,
+    "The specialists were Ellison Onizuka, Judith Resnik, Ronald McNair, and payload specialist Gregory Jarvis."
+   ],
+   [
+    93,
+    "Gregory Jarvis represented Hughes Aircraft to conduct fluid experiments, while the crew prepared to deploy the Spartan Halley satellite to observe the comet."
+   ],
+   [
+    103,
+    "Joining them was Christa McAuliffe, a schoolteacher selected to become the first ordinary citizen in space."
+   ],
+   [
+    107,
+    "Their goals were to deploy a tracking satellite, observe Halley's Comet, and broadcast lessons to millions of students."
+   ],
+   [
+    116,
+    "Each field joint was wrapped with two twenty-foot Viton rubber O-rings, designed to seal high-pressure combustion gas with heat-resistant putty."
+   ],
+   [
+    127,
+    "Originally scheduled for July 1985, the mission suffered multiple delays due to preparation bottlenecks and weather."
+   ],
+   [
+    136,
+    "Dust storms in Senegal and lack of lighting at emergency runways in Morocco pushed the launch further back."
+   ],
+   [
+    144,
+    "On January 27, a mechanical bolt on the crew cabin door jammed, wasting hours until winds blew out launch limits."
+   ],
+   [
+    155,
+    "On national television, CBS anchor Dan Rather mocked the repeated delays as high-tech low comedy, increasing public embarrassment for the space agency."
+   ],
+   [
+    164,
+    "Media networks began mocking the continuous delays, putting subtle pressure on NASA to launch without more excuses."
+   ],
+   [
+    173,
+    "Now let us go back to the early days of shuttle design to understand the quiet flaw lurking inside the rockets."
+   ],
+   [
+    182,
+    "An O-ring is a circular rubber ring designed to seal high-pressure rocket gases."
+   ],
+   [
+    188,
+    "In 1977, tests revealed that joint rotation occurred during motor ignition, flexing the steel joint open."
+   ],
+   [
+    196,
+    "In 1980, safety committees recommended testing booster joints at temperatures down to forty degrees, but program managers rejected the proposal as unnecessary."
+   ],
+   [
+    207,
+    "Joint rotation occurs when steel booster segments bend away from each other under pressure."
+   ],
+   [
+    214,
+    "This gap reduction unseated the rubber O-rings, allowing scorching combustion gases to erode the rubber."
+   ],
+   [
+    221,
+    "In 1982, NASA officially classified the O-rings as Criticality 1, meaning failure would destroy the vehicle."
+   ],
+   [
+    228,
+    "Inflight erosion first appeared during STS-2 in 1981, and soot penetrated the primary seal on STS-41-D three years later."
+   ],
+   [
+    236,
+    "In January 1985, mission STS-51-C launched in 53-degree temperatures, the coldest launch up to that point."
+   ],
+   [
+    245,
+    "Post-flight inspection revealed soot blowing past primary seals on both rocket boosters."
+   ],
+   [
+    251,
+    "During STS-51-B, both primary and secondary O-rings suffered severe gas erosion, proving that the backup seal could fail under operating conditions."
+   ],
+   [
+    260,
+    "Engineers Allan McDonald and Roger Boisjoly realized cold weather froze the rubber, preventing it from sealing."
+   ],
+   [
+    273,
+    "They proposed a redesigned steel lip joint, but new casings would not be ready until 1987."
+   ],
+   [
+    281,
+    "NASA accepted the risk, continuing to fly existing hardware despite erosion appearing on almost every flight in 1985."
+   ],
+   [
+    292,
+    "You may be wondering why anyone would allow a spacecraft to fly with known defective seals."
+   ],
+   [
+    300,
+    "Managers treated past successes as proof of safety, assuming partial seal erosion was within acceptable bounds."
+   ],
+   [
+    308,
+    "On the evening of January 27, 1986, forecasts predicted a record overnight drop to 18 degrees Fahrenheit."
+   ],
+   [
+    319,
+    "NASA manager Cecil Houston convened an urgent three-way teleconference connecting the Kennedy Space Center with Marshall engineers and Morton Thiokol executives in Utah."
+   ],
+   [
+    331,
+    "At 8:15 p.m., a three-way teleconference began between NASA headquarters, Kennedy Space Center, and Morton Thiokol in Utah."
+   ],
+   [
+    338,
+    "Morton Thiokol engineers insisted that launching below 53 degrees was uncharted territory and highly dangerous."
+   ],
+   [
+    347,
+    "NASA SRB project manager Lawrence Mulloy rejected their analysis, demanding to know if they expected him to wait until April."
+   ],
+   [
+    355,
+    "Thiokol executives Robert Lund and Joe Kilminster initially supported their engineers and recommended delaying the flight."
+   ],
+   [
+    363,
+    "Allan McDonald urged managers to consider that joint rotation would prevent the secondary seal from sealing if the primary ring failed in cold."
+   ],
+   [
+    372,
+    "Thiokol management requested a five-minute private caucus, which turned into a thirty-minute internal debate."
+   ],
+   [
+    379,
+    "Management asked Lund to take off his engineering hat and put on his management hat."
+   ],
+   [
+    384,
+    "When the call resumed, Thiokol reversed its position, claiming the data was inconclusive and clearing the launch."
+   ],
+   [
+    392,
+    "NASA official Lawrence Mulloy telephoned mission management leader Arnold Aldrich to confirm the launch, yet completely withheld the heated O-ring dispute."
+   ],
+   [
+    401,
+    "Allan McDonald refused to sign the approval document at Kennedy Space Center, so Kilminster signed and faxed it from Utah."
+   ],
+   [
+    411,
+    "Meanwhile, the overnight Ice Team discovered unprecedented ice build-up across launch structure 39B."
+   ],
+   [
+    418,
+    "Facility workers had trickled water overnight to protect freezing pipes, accidentally creating massive sheets of ice cascading two hundred forty feet down."
+   ],
+   [
+    429,
+    "Temperatures on the right rocket booster dropped as low as 8 degrees Fahrenheit, far below design limits."
+   ],
+   [
+    437,
+    "Rockwell International, manufacturer of the orbiter, warned that flying ice could shatter the thermal protection tiles."
+   ],
+   [
+    445,
+    "Rocco Petrone, chief of space transportation at Rockwell International, formally warned NASA officials that launching through falling ice was dangerously unsafe."
+   ],
+   [
+    454,
+    "NASA management evaluated the ice warnings, delayed launch by one hour to let ice melt, and cleared Challenger."
+   ],
+   [
+    461,
+    "A final inspection team examined the launchpad at T-minus twenty minutes, clearing Challenger as morning sunlight pushed air temperatures to thirty-six degrees."
+   ],
+   [
+    471,
+    "If you enjoy deep historical investigations, please take a moment to like this video."
+   ],
+   [
+    476,
+    "At 11:38 a.m. EST on January 28, 1986, Space Shuttle Challenger ignited its engines."
+   ],
+   [
+    486,
+    "Between 0.678 and 3.375 seconds after liftoff, cameras recorded nine puffs of dark gray smoke."
+   ],
+   [
+    493,
+    "The cold rubber O-rings had failed to seat, allowing hot gas to blast through the aft field joint."
+   ],
+   [
+    499,
+    "Molten aluminum oxides from the burned propellant temporarily sealed the breach, creating a temporary barrier."
+   ],
+   [
+    506,
+    "Recent heavy rains had trapped moisture inside the steel joint, freezing into ice that further prevented the stiff rubber rings from seating."
+   ],
+   [
+    514,
+    "At T+37 seconds, the shuttle encountered severe wind shear, pushing its control systems to their limits."
+   ],
+   [
+    521,
+    "Max Q is the point during launch where aerodynamic stress on the spacecraft reaches its peak."
+   ],
+   [
+    527,
+    "Violent wind shear forces at Max Q broke the temporary oxide seal, letting a torch-like flame escape."
+   ],
+   [
+    538,
+    "The flame burned through the lower strut holding the booster, then pierced the liquid hydrogen tank."
+   ],
+   [
+    545,
+    "The orbiter's computer pivoted the main engines to counter the asymmetric booster thrust while internal pressure inside the liquid hydrogen tank plummeted."
+   ],
+   [
+    556,
+    "At T+68 seconds, CAPCOM Richard Covey radioed: Challenger, go at throttle up."
+   ],
+   [
+    564,
+    "Commander Dick Scobee replied: Roger, go at throttle up. It was the final voice transmission."
+   ],
+   [
+    572,
+    "At T+72.284 seconds, the right booster pulled free from its mount, colliding with the intertank structure."
+   ],
+   [
+    578,
+    "The collapsing hydrogen tank thrust forward into the liquid oxygen tank with three million pounds of force, creating a catastrophic expanding vapor explosion."
+   ],
+   [
+    591,
+    "A BLEVE occurred when three million pounds of pressurized liquid hydrogen instantly vaporized into gas."
+   ],
+   [
+    600,
+    "Traveling at Mach 1.92, aerodynamic drag ripped the unshielded shuttle orbiter into large fragments."
+   ],
+   [
+    607,
+    "Both solid rocket boosters tore loose and flew wildly through the atmosphere until the range safety officer detonated them at T-plus 110."
+   ],
+   [
+    617,
+    "At 46,000 feet, the crew compartment detached in one piece, continuing upwards to 65,000 feet."
+   ],
+   [
+    623,
+    "Initial breakup forces were estimated between 12 and 20 g, but dropped to freefall within two seconds."
+   ],
+   [
+    633,
+    "At least three Personal Egress Air Packs were manually turned on, including pilot Mike Smith's pack behind his seat."
+   ],
+   [
+    643,
+    "Mike Smith also tried flipping electrical switches on his right panel, attempting to restore power during the fall."
+   ],
+   [
+    650,
+    "For two minutes and forty-five seconds, the cabin fell silently toward the Atlantic Ocean."
+   ],
+   [
+    656,
+    "Impact with the ocean surface occurred at 207 miles per hour, creating a deceleration force of 200g."
+   ],
+   [
+    664,
+    "The force of impact was far beyond human survivability, destroying the structural module instantly."
+   ],
+   [
+    672,
+    "The range safety officer held back recovery vessels MV Freedom Star and Liberty Star for an hour while toxic wreckage rained from above."
+   ],
+   [
+    684,
+    "Public Affairs Officer Steve Nesbitt announced to the world: Flight controllers are looking very carefully. Obviously a major malfunction."
+   ],
+   [
+    696,
+    "Flight director Jay Greene ordered contingency procedures, locking doors, freezing computers, and securing all telemetry data."
+   ],
+   [
+    705,
+    "Naval vessels scanned four hundred eighty-six square nautical miles of ocean floor using side-scan sonar, identifying eight hundred eighty-one underwater debris targets."
+   ],
+   [
+    720,
+    "A massive three-month salvage operation deployed sixteen ships and deep-submergence vehicles to search 486 square miles."
+   ],
+   [
+    730,
+    "On March 7, divers located the crew cabin debris at a depth of 100 feet, recovering remains and key flight components."
+   ],
+   [
+    739,
+    "Submerged rocket propellant became dangerously volatile in seawater, requiring technical divers to keep salvaged booster pieces submerged until burning them ashore."
+   ],
+   [
+    750,
+    "Submersible NR-1 identified the damaged right rocket booster joint on April 12, recovering the failed steel section."
+   ],
+   [
+    757,
+    "Brevard County medical examiners refused to issue death certificates over jurisdictional disputes, forcing NASA officials to certify the crew members' records themselves."
+   ],
+   [
+    770,
+    "President Ronald Reagan addressed the stunned nation from the Oval Office, postponing his State of the Union speech."
+   ],
+   [
+    777,
+    "He said: The future doesn't belong to the faint-hearted; it belongs to the brave."
+   ],
+   [
+    782,
+    "On April 29, an Air Force C-141 Starlifter transport carried the flag-draped caskets to Dover Air Force Base for formal military honors."
+   ],
+   [
+    791,
+    "On February 6, 1986, President Reagan formed the Rogers Commission to independently investigate the disaster."
+   ],
+   [
+    802,
+    "The commission featured moonwalker Neil Armstrong, astronaut Sally Ride, test pilot Chuck Yeager, and physicist Richard Feynman."
+   ],
+   [
+    811,
+    "Chairman Rogers organized the commission into four investigative panels, placing astronaut Sally Ride and general Donald Kutyna in charge of critical operations."
+   ],
+   [
+    826,
+    "During a televised hearing on February 11, Feynman demonstrated the fatal flaw using a simple glass of ice water."
+   ],
+   [
+    834,
+    "He proved that cold water caused the rubber seal to lose all elasticity, failing to expand when uncompressed."
+   ],
+   [
+    843,
+    "On June 6, 1986, the Rogers Commission released its report, identifying the faulty joint design as the physical cause."
+   ],
+   [
+    852,
+    "More harshly, the report condemned NASA's flawed organizational culture and decision-making processes."
+   ],
+   [
+    860,
+    "President Reagan officially barred commercial satellites from flying on future shuttles, eliminating corporate customer pressure on NASA's human spaceflight schedule."
+   ],
+   [
+    870,
+    "Feynman added his famous warning in Appendix F: For a successful technology, reality must take precedence over public relations."
+   ],
+   [
+    880,
+    "The US House Committee on Science released its report in October, agreeing that NASA failed to act on years of warnings."
+   ],
+   [
+    888,
+    "Engineers redesigned the booster casing with an interlocking steel capture lip and internal electric heaters to ensure joints remained warm and sealed."
+   ],
+   [
+    899,
+    "Let us weigh the evidence: what argues for NASA's choices, what argues against, and what remains uncertain?"
+   ],
+   [
+    907,
+    "In NASA's defense, managers faced massive pressure to keep a 24-flight annual schedule and had seen O-rings erode safely before."
+   ],
+   [
+    916,
+    "Against them stands the undeniable fact that engineers repeatedly warned of catastrophe at low temperatures."
+   ],
+   [
+    923,
+    "What remains unanswered is the exact moment individual crew members lost consciousness during the fall."
+   ],
+   [
+    931,
+    "NASA canceled the Teacher in Space Project in 1990, replacing it with the Educator Astronaut Project requiring full professional astronaut training."
+   ],
+   [
+    942,
+    "The Space Shuttle fleet was grounded for 32 months while boosters were completely redesigned with heaters and capture lips."
+   ],
+   [
+    949,
+    "The Challenger mission flag, sponsored by a Colorado Boy Scout troop, was recovered completely undamaged inside its sealed protective plastic pouch."
+   ],
+   [
+    963,
+    "On September 29, 1988, Discovery launched on STS-26, successfully returning America to crewed spaceflight."
+   ],
+   [
+    973,
+    "NASA replaced Challenger by constructing orbiter Endeavour, which took its first flight in 1992."
+   ],
+   [
+    981,
+    "Tragically, in February 2003, Space Shuttle Columbia disintegrated during reentry due to foam insulation damage."
+   ],
+   [
+    993,
+    "In November 2022, documentary divers exploring a submerged World War Two wreck unexpectedly discovered a twenty-foot section of Challenger on the seabed."
+   ],
+   [
+    1005,
+    "Investigators concluded that NASA failed to learn the lessons of Challenger, repeating the exact same organizational mistakes."
+   ],
+   [
+    1013,
+    "This story teaches us that technical flaws are dangerous, but silenced warnings and corporate pressure are far more deadly."
+   ],
+   [
+    1023,
+    "Today, recovered pieces of Challenger rest sealed inside launch complex silos at Cape Canaveral, preserving their memory."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "3Sx1cQkcByc",
+    "title": "The Fatal Seconds of Space Shuttle Challenger",
+    "hook": "The Warning NASA Ignored"
+   },
+   {
+    "id": "CUe8MWA3prE",
+    "title": "Engineers Tried to Stop the Challenger Launch",
+    "hook": "The Midnight Teleconference"
+   },
+   {
+    "id": "65YrZDxGF9I",
+    "title": "How a Physicist Exposed NASA's Flaw",
+    "hook": "Feynman's Cold Water Test"
    }
   ]
  }
