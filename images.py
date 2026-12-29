@@ -14,17 +14,16 @@ class Flux:
         self.drawing, self.measuring = threading.Lock(), threading.Lock()      # each model still works on one picture at a time
         from diffusers import Flux2KleinPipeline
         self.pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-4B", torch_dtype=torch.bfloat16).to("cuda")
-        self.depth = None                    # loaded only if GitHub cannot measure the depth itself (depth.py)
+        try:
+            from transformers import pipeline
+            self.depth = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device=0)
+        except Exception as e: self.depth = None; print("depth model not loaded:", repr(e)[:300])
 
     def near_far(self, img):
         """A small grey picture: white is near, black is far. None if it cannot be made (the picture is then shown flat)."""
         try:
             from PIL import ImageFilter, ImageOps
-            with self.measuring:
-                if self.depth is None:
-                    from transformers import pipeline
-                    self.depth = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device=0)
-                grey = self.depth(img)["depth"]
+            with self.measuring: grey = self.depth(img)["depth"]
             d = ImageOps.autocontrast(grey.convert("L"), cutoff=1).resize((img.width // 4, img.height // 4))
             out = io.BytesIO(); d.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(2)).save(out, "JPEG", quality=85)
             return out.getvalue()

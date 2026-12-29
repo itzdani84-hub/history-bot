@@ -98,7 +98,7 @@ ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic 
 
 def ai_images(scenes, theme, script, hist=(), tall=()):
     """tall: numbers of the scenes that appear in a Short. They also get upright pictures that fill a phone screen."""
-    import depth as measure, graphics, thumbs, time
+    import graphics, thumbs, time
     hero = (script.get("hero") or "").strip()
     setting = (script.get("setting") or "").strip().rstrip(".")
     match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
@@ -115,7 +115,6 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
     got = {}
     try:
         import images
-        here = measure.ready()                                              # depth on this free machine, else on Modal as before
         drawn = []
         try:
             with images.app.run():
@@ -124,7 +123,7 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
                     try: ref = flux.make.remote(f"Portrait of {hero}. Head and shoulders, plain background, {ART[theme % 6]}, no text")
                     except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
-                args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t" and not here) for i, p in jobs]
+                args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t") for i, p in jobs]
                 t0 = time.time(); drawn = list(flux.make.starmap(args, return_exceptions=True))
                 lost = [n for n, d in enumerate(drawn) if not isinstance(d, (bytes, tuple))]
                 if lost and len(lost) < len(jobs) // 4:                         # there are no spare pictures any more, so a failed one gets a second try
@@ -136,11 +135,9 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
         except Exception as e:
             if not drawn: raise                                             # pictures that already arrived are kept
             print("Modal closed with an error:", repr(e)[:150])
-        t0 = time.time()                                                    # Modal is closed from here on, so nothing below costs anything
         for n, ((i, _), data) in enumerate(zip(jobs, drawn)):
             data, depth = data if isinstance(data, tuple) else (data, None)
             if not isinstance(data, bytes): continue
-            if here and kind(i) != "t": depth = measure.measure(data)
             if kind(i) == "t": got[i[1]] = data; continue
             f = OUT/f"ai{n}.jpg"; f.write_bytes(data); uri = f.resolve().as_uri()
             s = scenes[i[1] if kind(i) == "tall" else i]
@@ -148,7 +145,6 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
             if kind(i) == "tall": s.setdefault("tall", []).append(uri); continue
             s.setdefault("shots", []).append(uri)
             s.setdefault("image", "data:image/jpeg;base64," + base64.b64encode(data).decode())
-        print(f"saving and depth took {time.time() - t0:.0f} s,", "depth on GitHub" if here else "depth on Modal")
         count = lambda key: sum(len(s.get(key) or ()) for s in scenes)
         print("AI images:", count("shots"), "wide,", count("tall"), "upright, of", len(jobs) - len(tj), "| with 3D depth:", count("depth"), "| thumbnail versions:", len(got), "of", len(tj))
     except Exception as e: print("AI images failed:", e)
