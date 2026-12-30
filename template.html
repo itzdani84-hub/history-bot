@@ -27,7 +27,10 @@ div,img,canvas{position:absolute;box-sizing:border-box}
 .v #frame{top:400px!important;left:0!important;width:1080px!important;height:1080px!important;border:0!important;border-radius:0!important}
 .v #head,.v #stat,.v #chap,.v #map,.v #cta,.v #bar{display:none!important}
 .v #cap{bottom:auto;top:1500px;padding:0 70px;font-size:62px;line-height:1.35}
-#hook,#more,#word,#corner{display:none}
+#hook,#more,#word,#corner,#ask,#heart{display:none}
+.v #ask{position:absolute;bottom:750px;left:70px;width:940px;box-sizing:border-box;padding:30px 36px;border-radius:26px;background:#fff;color:#111;font-size:60px;font-weight:900;line-height:1.2;text-align:center;box-shadow:0 14px 50px #000c}
+.v #ask small{display:block;margin-top:14px;font-size:38px;font-weight:700;color:#c4000b}.v.full #ask{bottom:930px}
+.v #heart{position:absolute;top:960px;right:50px;padding:20px 34px;border-radius:60px;background:#000b;color:#fff;font-size:50px;font-weight:800}.v.full #heart{top:820px}
 .doc #cap,.doc #head,.doc #bar{display:none}
 .doc #shade{background:radial-gradient(transparent 58%,#0009),linear-gradient(#0007,transparent 20%,transparent 70%,#0009)}
 .doc #word{display:block;top:400px;width:100%;font-family:'Noto Sans Condensed','Noto Sans',Impact,sans-serif;font-size:150px;font-weight:900;text-transform:uppercase;text-shadow:0 8px 40px #000,0 0 14px #000}
@@ -47,7 +50,7 @@ div,img,canvas{position:absolute;box-sizing:border-box}
 .v #more{top:1190px;left:90px;width:900px;padding:28px;border-radius:20px;background:#e50914;font-size:48px}
 </style>
 <img id="bg"><img id="prev"><div id="frame"><div id="pic"><img id="img"><canvas id="gl"></canvas></div></div><div id="card"></div><div id="grade" class="full"></div><div id="shade" class="full"></div><canvas id="fx" width="480" height="270"></canvas>
-<canvas id="map" width="1920" height="1080"></canvas><div id="head"></div><div id="stat"></div><div id="chap"></div><div id="cap"></div><div id="cta"></div><div id="flash" class="full"></div><div id="dark" class="full"></div><div id="bar"></div><div id="word"></div><div id="tl"></div><div id="day"></div><div id="title"><b></b><i></i></div><div id="corner">▶<small>SUBSCRIBE</small></div><div id="hook"></div><div id="more">FULL STORY ON OUR CHANNEL ▶</div><div id="th"></div>
+<canvas id="map" width="1920" height="1080"></canvas><div id="head"></div><div id="stat"></div><div id="chap"></div><div id="cap"></div><div id="cta"></div><div id="flash" class="full"></div><div id="dark" class="full"></div><div id="bar"></div><div id="word"></div><div id="tl"></div><div id="day"></div><div id="title"><b></b><i></i></div><div id="corner">▶<small>SUBSCRIBE</small></div><div id="hook"></div><div id="more">FULL STORY ON OUR CHANNEL ▶</div><div id="ask"></div><div id="heart">❤️ Like</div><div id="th"></div>
 <script>
 const THEMES=[['#f5c451','#7a4a12','Noto Serif','dust'],['#ff5a4d','#5a0d12','Noto Sans','ember'],['#4fd1ff','#08345a','Noto Sans','snow'],['#8ee68a','#12401f','Noto Serif','rain'],['#d7a6ff','#35145a','Noto Sans','dust'],['#ffffff','#333333','Noto Serif','snow']];
 // how the light of a scene colours the picture: [colour, strength, how dark the edges are]
@@ -105,9 +108,9 @@ function glLoad(img,map){const g=G.g,c=$('gl');const W=img.naturalWidth,H=img.na
 // move = push, pull, drift, rise, still or shake; side = left or right; sec = how long this shot lasts, so long shots do not race
 let last='';
 window.show=async(u,dp,k,q,dir,move,side,sec,l,pace)=>{if(u)await window.clip(u,dp);window.punch(k);if($('prev').style.display=='block')try{await $('prev').decode()}catch(e){$('prev').style.display='none'}
- const w=q*q*(3-2*q)*.35+q*.65,a=Math.min(sec,9)*({fast:.05,slow:.011}[pace]||.02),z=Math.min(a,.2),x=Math.min(a*900,110)*side,sh=move=='shake'?1:0;
- $('pic').style.transform={push:`scale(${1.02+w*z})`,pull:`scale(${1.02+z-w*z})`,drift:`scale(1.14) translateX(${(w-.5)*x}px)`,rise:`scale(1.15) translateY(${(.5-w)*Math.abs(x)*.8*side}px)`,
-  still:`scale(${1.03+w*Math.min(z,.02)})`,shake:`scale(${1.07+w*z*.5}) translate(${(Math.sin(l*17)+Math.sin(l*29+1))*3.2}px,${(Math.sin(l*21+2)+Math.sin(l*33))*2.6}px) rotate(${Math.sin(l*13)*.22}deg)`}[move]||'scale(1.03)';
+ const w=q*q*(3-2*q)*.35+q*.65,R={fast:.085,slow:.026}[pace]||.042,z=Math.min(sec*R,.3),x=Math.min(sec*R*1000,{fast:210,slow:120}[pace]||170)*side,e=x*.45,hit=pace=='fast'?.07*Math.exp(-(sec*q)*9):0;
+ $('pic').style.transform={push:`scale(${1.06+w*z+hit}) translateX(${(w-.5)*e}px)`,pull:`scale(${1.06+z-w*z+hit}) translateX(${(w-.5)*e}px)`,drift:`scale(${1.24+hit}) translateX(${(w-.5)*x}px)`,rise:`scale(${1.24+hit}) translateY(${(.5-w)*Math.abs(x)*.75*side}px)`,
+  still:`scale(${1.05+w*z*.45}) translateX(${(w-.5)*e*.5}px)`,shake:`scale(${1.08+w*z*.6+hit}) translate(${(Math.sin(l*17)+Math.sin(l*29+1))*3.2}px,${(Math.sin(l*21+2)+Math.sin(l*33))*2.6}px) rotate(${Math.sin(l*13)*.22}deg)`}[move]||'scale(1.03)';
  if(deep){const x=(q-.5)*.032*(dir%2?-1:1);G.g.uniform2f(G.o,x,(q-.5)*.012);G.g.drawArrays(G.g.TRIANGLE_STRIP,0,4);G.g.finish()}};
 window.seek=t=>{
  let i=S.findIndex(s=>t<s.end);if(i<0)i=S.length-1;const s=S[i],l=t-s.start,d=s.end-s.start,v=i+n,st=n%6,L=LAYOUT[0];
@@ -142,7 +145,9 @@ window.seek=t=>{
  const tm=s.tl&&!mp&&!card&&l>.5&&l<7;$('tl').style.display=tm?'block':'none';if(tm){$('tl').style.opacity=cl((l-.5)*2.5)*cl((7-l)*2.5);const k=1500/(s.tl.items.length-1),a=Math.max(s.tl.at-1,0)*k;$('tl').children[1].style.width=a+(s.tl.at*k-a)*ease((l-.8)/1.2)+'px'}
  const c=$('cta'),end=s.cta=='end',show=!mp&&s.cta&&(end?l>d-4:l>1&&l<5);c.style.display=show?'block':'none';c.className=end?'end':'';
  if(show){c.textContent=end?'👍 LIKE  •  🔔 SUBSCRIBE':'👍 LIKE & SUBSCRIBE';c.style.transform=`scale(${1+.05*Math.sin(t*7)})`}$('bar').style.width=(t/S[S.length-1].end*100)+'%';
- if(V)$('more').style.display=t>V.end-3.5?'block':'none'};
+ if(V){const A=$('ask'),q=t-(V.end-5.5),h=V.like?t-V.like:-1;$('more').style.display=t>V.end-(V.ask?5.5:3.5)?'block':'none';
+  A.style.display=V.ask&&q>0?'block':'none';if(V.ask&&q>0){if(!A.firstChild){A.append(V.ask,Object.assign(document.createElement('small'),{textContent:'💬 '+V.say}))}A.style.transform=`scale(${.85+.15*ease(q/.35)})`;A.style.opacity=cl(q*5)}
+  $('heart').style.display=h>0&&h<2.6?'block':'none';if(h>0&&h<2.6){$('heart').style.opacity=cl(h*5)*cl((2.6-h)*4);$('heart').style.transform=`scale(${1+.06*Math.sin(h*7)})`}}};
 window.punch=k=>{const s=$('pic').style;s.scale=['1','1.3','1.45'][k];s.transformOrigin=['50% 50%','68% 38%','28% 55%'][k]};
 let shot='';window.clip=async(u,dp)=>{if(u===shot&&$('img').src===u)return;shot=u;$('img').src=u;await $('img').decode();deep=false;
  if(dp)try{if(glStart()){const m=new Image();m.src=dp;await m.decode();glLoad($('img'),m);deep=true}}catch(e){console.log('depth off',e)}
