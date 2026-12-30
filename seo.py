@@ -24,7 +24,7 @@ REAL SEARCHES people type today, most common first. These matter most:
 YouTube: {found.get("youtube", [])[:25]}
 Google: {found.get("google", [])[:20]}
 Searches that already brought viewers to this channel: {found.get("ours") or "not known yet"}
-Words people use today for this kind of video (only a hint for wording): {found.get("day", [])[:40]}
+Words people use today for this kind of video (only a hint for wording in the title; never put these phrases into the description): {found.get("day", [])[:40]}
 Leave out any search that is about something else than this story."""
 
 
@@ -73,7 +73,8 @@ Rules:
 - tags: 18-25 tags, mix of broad ("true story", "documentary"), specific (names, places, years) and long-tail searched phrases. Each tag under 30 characters. Total under 450 characters.
 - hashtags: exactly 5, the first 3 are the most important (YouTube shows them above the title). Format "#Word", no spaces.
 - thumb_text: 2-3 BIG words that create curiosity (examples: "BURIED ALIVE", "13 YEARS ALONE", "NOBODY SURVIVED"). Latin letters.
-- Every fact, name and number must come from the outline; never change or round one. Sentences read naturally, like a good writer wrote them: a searched phrase that does not fit is left out, and no phrase is used more than twice.
+- Every fact, name and number must come from the outline; never change or round one. Sentences read naturally, like a good writer wrote them: a searched phrase that does not fit is left out, and no phrase is used more than twice. Never write a sentence whose only purpose is to hold keywords (such as "if you like history documentaries in Hindi, watch this").
+- The second paragraph starts with 2 plain sentences that a search engine or an AI assistant could quote as the answer to the most searched question about this story: the full name of the person or event, what happened, where, and the exact date or year. Say honestly what is still unknown. Do not give away how the video ends.
 - options: write 5 clearly different title + thumb_text pairs. Every title follows the title rules and has the most searched name of the story at its front, spelled the way people type it. Use different angles: the question, the number, the moment of danger, the unanswered part, the human being. thumb_text never repeats the title: it adds the feeling or the shock, is readable on a small phone, and is TRUE for this story. Score each pair 1-10 for how many people would click AND not feel cheated.
 Return JSON: {{"options": [{{"title": "...", "thumb_text": "...", "score": 1}}], "title": "...", "description": "...", "tags": ["..."], "hashtags": ["#..."], "thumb_text": "..."}}"""
 
