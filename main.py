@@ -98,6 +98,20 @@ def add_clips(scenes):
     return used
 
 PICTURES = 3     # for every scene
+SMALLER = True   # draws at 1600 instead of 1920 (30% less to pay for) and enlarges here for free. False = full size as before
+DRAW = (1600, 912) if SMALLER else (1920, 1088)
+
+def enlarge(data):
+    """The small picture at the size the video needs, a little sharpened. If that fails, the small one is used as it is."""
+    try:
+        import io
+        from PIL import Image, ImageFilter, ImageOps
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        full = (1920, 1088) if img.width > img.height else (1088, 1920)
+        if img.width >= full[0]: return data
+        img = ImageOps.fit(img, full, Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 55, 2))
+        out = io.BytesIO(); img.save(out, "JPEG", quality=92); return out.getvalue()
+    except Exception as e: print("picture not enlarged:", type(e).__name__); return data
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
 PEOPLE = re.compile(r"HERO|\b(man|men|woman|women|boys?|girls?|child|children|person|people|crowd|crew|soldiers?|sailors?|officers?|guards?|villagers?|passengers?|survivors?|workers?|engineers?|scientists?|"
@@ -134,10 +148,10 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
             with images.app.run():
                 flux, ref = images.Flux(), None
                 if hero and any("HERO:" in p for _, p in jobs):
-                    try: ref = flux.make.remote(f"Portrait of {hero}. Head and shoulders, plain background, {ART[theme % 6]}, no text")
+                    try: ref = flux.make.remote(f"Portrait of {hero}. Head and shoulders, plain background, {ART[theme % 6]}, no text", None, DRAW)
                     except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
-                args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, (1088, 1920) if kind(i) == "tall" else (1920, 1088), kind(i) != "t" and not here) for i, p in jobs]
+                args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, DRAW[::-1] if kind(i) == "tall" else DRAW, kind(i) != "t" and not here) for i, p in jobs]
                 t0 = time.time(); came = []
                 for d in flux.make.starmap(args, return_exceptions=True): drawn.append(d); came.append(time.time())
                 lost = [n for n, d in enumerate(drawn) if not isinstance(d, (bytes, tuple))]
@@ -160,7 +174,7 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
             if not isinstance(data, bytes): continue
             if here and kind(i) != "t": depth = measure.measure(data)
             if kind(i) == "t": got[i[1]] = data; continue
-            f = OUT/f"ai{n}.jpg"; f.write_bytes(data); uri = f.resolve().as_uri()
+            f = OUT/f"ai{n}.jpg"; f.write_bytes(enlarge(data)); uri = f.resolve().as_uri()
             s = scenes[i[1] if kind(i) == "tall" else i]
             if depth: s.setdefault("depth", {})[uri] = "data:image/jpeg;base64," + base64.b64encode(depth).decode()
             if kind(i) == "tall": s.setdefault("tall", []).append(uri); continue
