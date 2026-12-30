@@ -40,7 +40,7 @@ def question(script, title):
     for w in script.get("shorts") or []:
         if isinstance(w, dict) and title and str(w.get("title") or "")[:80] == title:
             q = " ".join(str(w.get("question") or "").split())
-            if q.endswith("?") and 12 <= len(q) <= 90 and not BAIT.search(q): return q
+            if q.endswith("?") and 12 <= len(q) <= 95 and re.search(r"\b(or|ya)\b", q, re.I) and re.search(r"\b(you|aap)\b", q, re.I) and not BAIT.search(q): return q
             if q: print("short question not used:", q[:120])
     return ""
 

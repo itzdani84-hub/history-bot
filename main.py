@@ -13,8 +13,10 @@ VOICE = LANGS[CHANNEL]["voice"]
 RENDER_MINUTES = 9
 STYLE = 0  # music bed number
 BRAND_THEME = 0  # one fixed look for the channel: colours, fonts, layout and art style
-ASK = {k: f"one short question to the viewer about this part, {v}, under 75 characters, ending with a question mark. A choice between two sides that anyone can answer from the heart in a few words, about what people did or what the viewer would do. Each part has a different one. "
-          "Respectful to victims, no guessing about guilt of real living people, no yes-or-no question, and never the words comment, like, share or tag" for k, v in {"hi": "in simple Roman Urdu/Hindi (Latin letters)", "en": "in simple English"}.items()}
+ASK = {k: f"one short question to the viewer about this part, {v}, 40 to 85 characters, ending with a question mark. It names the situation of this part and asks what the VIEWER would do there, never what happened, with TWO choices joined by the word '{o}', like: {e} Each part has a different situation and different choices, never this example. "
+          "The situation must be true to this script. Respectful to victims, nothing about the guilt of real people, not answerable with yes or no, and never the words comment, like, share or tag" for k, v, o, e in (
+    ("hi", "in simple Roman Urdu/Hindi (Latin letters)", "ya", "Toofan aa raha ho, aap jahaz par rukte ya kashti mein utar jaate?"),
+    ("en", "in simple English", "or", "A storm is coming: would you stay on the ship, or take the small boat?"))}
 PLAYLISTS = ["Survival Stories", "Disasters", "Unsolved Mysteries", "Escapes and Heists", "Expeditions", "Wars and Spies", "History"]
 LEGEND_NOTE = {"en": "A legend-style tale. Nothing in it is confirmed, and parts are imagined for storytelling.",
                "hi": "Lok-kahani andaaz ki daastaan. Is ki koi tasdeeq nahi, aur kuch hissay kahani ke liye tasawwur kiye gaye hain."}
@@ -311,6 +313,35 @@ def rearrange(s, order):
         if isinstance(d, dict): move(d, "scene")
     s["scenes"] = order
 
+HINDI = re.compile("[\u0900-\u097f]")
+
+def fix_language(s, tries=3):
+    """Hindi channel only: the voice needs Devanagari. A small model sometimes writes English or Roman letters, or copies the source; those scenes are written again."""
+    if CHANNEL != "hi": return s
+    L, scenes = LANGS[CHANNEL], s["scenes"]
+    def wrong(x):
+        say = str(x.get("say", "")); letters = re.findall(r"[^\W\d_]", say)
+        return len(letters) > 0 and len(HINDI.findall(say)) < .5 * len(letters)
+    for _ in range(tries):
+        bad = [i for i, x in enumerate(scenes) if wrong(x)]
+        if not bad: return s
+        print("scenes in the wrong script, writing again:", len(bad))
+        for k in range(0, len(bad), 25):
+            part = bad[k:k + 25]
+            try:
+                a = gemini(f"""These lines of a documentary narration must be spoken by a Hindi voice. Write each one again with exactly the same meaning, facts, names and numbers and about the same length.
+"say": {L["say"]}. Every word in Devanagari letters, names too.
+"caption": {L["caption"]} (Latin letters), the same sentence as "say", not English.
+{json.dumps([{"scene": i, "text": scenes[i]["say"]} for i in part], ensure_ascii=False)}
+Return JSON: {{"scenes": [{{"scene": number, "say": "...", "caption": "..."}}]}}""")
+                for x in (a if isinstance(a, list) else a["scenes"]):
+                    i = int(x["scene"])
+                    if i in part and x.get("caption") and x.get("say") and not wrong(x): scenes[i].update(say=x["say"], caption=x["caption"])
+            except Exception as e: print("writing again failed:", type(e).__name__, str(e)[:120])
+    left = sum(map(wrong, scenes))
+    if left > len(scenes) // 10: raise RuntimeError(f"{left} scenes are still not in Hindi")
+    return s
+
 def fix_length(s, prompt, tries=3):
     """The writer often misses the length (2953 words became a 21 minute video), and rewriting everything overshoots the other way.
     So whole scenes are removed or added, and the program does the counting."""
@@ -323,7 +354,7 @@ def fix_length(s, prompt, tries=3):
         try:
             if have > WORDS:
                 r = gemini(f"This is the narration of a video, scene by scene. It is {have - WORDS} words too long.\nChoose scenes to delete, the least important first, with at least {have - WORDS + 150} words together. "
-                           "Never the opening (scenes 1 to 6), the last 3 scenes, a turning point, or a scene that later scenes need to make sense. Side details and repeated points go first.\n"
+                           "Never the opening (scenes 1 to 6), the last 3 scenes, a turning point, a scene that asks the viewer something or the scene right after it, the answer to the big question, or a scene that later scenes need to make sense. Side details and repeated points go first.\n"
                            'Where a neighbour no longer reads naturally after a deletion, give its corrected text in the same language and script, about as long as before.\n'
                            f'Return JSON: {{"delete": [scene numbers], "repair": [{{"scene": number, "say": "...", "caption": "{LANGS[CHANNEL]["caption"]}"}}]}}\n\n{numbered}')
                 r = r[0] if isinstance(r, list) and r and isinstance(r[0], dict) else r
@@ -384,19 +415,24 @@ Do not repeat any of these earlier titles: {[h.get("title") for h in hist if h.g
         ending_source = "SOURCE:\n" + full_source(source)
     prompt = f"""{task}
 Tell it the way a popular Urdu mystery-documentary narrator does: a calm, serious storyteller who builds the story layer by layer. Write every line yourself; never copy another channel's wording, greetings or catchphrases.
-- Cold open = the first 5 scenes (about 30 seconds, no greeting, no "tonight we explore"). Scene 1 drops the viewer into the single most dramatic moment of the story, as if it is happening now. Scenes 2, 3 and 4 raise the stakes with one concrete, surprising fact each. Each of these four scenes is ONE short sentence of 6 to 14 words. Scene 5 asks the one big question that only the end of the video answers.
+- Cold open = the first 5 scenes (about 30 seconds, no greeting, no "tonight we explore"). Scene 1 drops the viewer into the single most dramatic moment of the story, as if it is happening now. Scenes 2, 3 and 4 raise the stakes with one concrete, surprising fact each. Each of these four scenes is ONE short sentence of 6 to 14 words. Scene 5 is a promise: it names the one thing that does not fit or is missing, and says we will find out why. Promise only what this script really delivers near the end, even if the honest answer is that nobody knows and why. Never answer it early; remind the viewer of it once in the middle.
 - Scene 6 is where the film's title appears on screen and the story starts from its beginning. Paint the place: where it is, what it looks like, how quiet or dangerous it feels.
+- Choose ONE person to follow from scene 6 to the end, with what they wanted and feared, and come back to them in every chapter where they have a part. If the source names nobody suitable, follow a real group (the crew, the families) and never invent a person or their thoughts in a true story.
 - Introduce the people as ordinary people with an ordinary hope, before trouble starts. Then tell events in time order, with concrete years, numbers and names where the story has them.
 - Organise it into 6 to 8 chapters of similar length. End each chapter on a turn that pulls the viewer into the next one.
 - Now and then speak to the viewer's doubt ("You may be wondering why anyone would stay there...") and then answer it.
 - When there is older background or folklore, step back in time to tell it, then return ("Now let us go back to...").
 - Explain any hard word or idea in one simple sentence.
 - Near the end, weigh it honestly: what supports the story, what argues against it, what is still unanswered. Add one or two thoughts of your own about what it teaches. This is what makes our video more than a retelling.
-- Halfway: one natural half sentence asking viewers to like. Finish with where things stand today, ONE question for the comments, and a short warm goodbye asking to subscribe.
+- The choice: once, near the middle, at the hardest decision of the story, stop just before what they did. Tell the viewer in one or two sentences what these people knew at that moment and then ask the viewer directly, as 'you', in a sentence that ends with a question mark: would you do this, or that? The very next scene must tell what they really did, or what is known about it. Do not ask for comments here.
+- The like: once, right after the most moving moment around the middle, one short sentence that gives a reason from this story (such as: if you think their names should be remembered, leave a like). At least 3 scenes away from the choice, never in the middle of tension.
+- The theories: once, near the end, just before you weigh the evidence, put two real explanations or two honest opinions side by side, fairly, and ask the viewer to write in the comments which one they believe. Only what the source supports; never ask viewers to guess the guilt of a real person who was not convicted. If nothing is open, ask which decision was the mistake.
+- The ending: say where things stand today, answer the promise of scene 5 clearly, give a short warm goodbye asking to subscribe, and let the very last sentence be one quiet line about the person we followed that stays with the viewer.
+- These are the only requests in the whole video. No begging, no "comment below" anywhere else, no suspense that is not paid off. Never word them the same way as in the examples.
 {rules}
 No gore.
 {learn.notes(hist)}
-Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the comment question",
+Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the theories question of the script as one short sentence with both sides, for the description",
 "hero": "if one person is central to the story: fixed visual description (age, face, hair, clothing, era) under 40 words, else empty",
 "setting": "the season, weather, landscape, country and year that every picture of this story must match, under 20 words",
 "film_title": "2-4 powerful English words, like the title of a film",
@@ -405,7 +441,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "thumb_text": "2-3 BIG curiosity words in Latin letters", "thumb_sub": "1-3 word label",
 "thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face with strong emotion, the story's main danger clearly visible behind them (never a microphone, radio or other side object as the main subject), second = a huge dramatic wide scene of the biggest event of the story as it happens (eruption, flood, collapse, battle) with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
 "shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars", "question": "{ASK[CHANNEL]}"}}, "3 different parts in total"],
-"about": "what this story is in 3 to 7 plain English words that everyone knows, such as: volcano disaster in ancient Greece",
+"about": "what this story is in 3 to 7 plain English words that everyone knows, the kind of event, place and time instead of only its name, such as: volcano disaster in ancient Greece",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
 "pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches. Only what is really in the air at that place and moment: never snow outside a snowy place, most scenes have none",
 "light": "the light of this scene as it really was, one of: sunny, golden (sunrise or sunset), cold (snow, ice), night, storm (rain, grey sky), fire, indoor, plain", "camera": "how the camera feels here, one of: push (tension, a face), pull (revealing how big or how lonely it is), drift (landscapes, journeys), rise (towers, ships, mountains), still (grief, silence, a hard fact), shake (only in the middle of a disaster or chase)", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
@@ -416,7 +452,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
     def ask():
         r = gemini(prompt)
         return r[0] if isinstance(r, list) else r
-    s = fix_length(ask(), prompt)
+    s = fix_language(fix_length(fix_language(ask()), prompt))
     print("SCRIPT:", word_count(s), "words,", len(s["scenes"]), "scenes")
     once_each(s["scenes"], "stat"); once_each(s["scenes"], "overlay", 2)
     s["wiki"], s["mode"] = wiki or f"legend: {s.get('title', '')}", mode
