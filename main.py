@@ -173,10 +173,13 @@ def update_stats(hist):
         yt = youtube()
         for i in range(0, len(films), 50):                                 # YouTube answers for 50 videos at a time
             part = films[i:i + 50]
-            items = yt.videos().list(part="statistics", id=",".join(x["id"] for x in part)).execute()["items"]
+            items = yt.videos().list(part="statistics,contentDetails", id=",".join(x["id"] for x in part)).execute()["items"]
             views = {v["id"]: int(v["statistics"].get("viewCount", 0)) for v in items}
+            seconds = {v["id"]: sum(int(n) * k for n, k in zip(re.fullmatch(r"P(?:\d+D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", v["contentDetails"]["duration"]).groups(default=0), (3600, 60, 1)))
+                       for v in items if re.fullmatch(r"P(?:\d+D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", v.get("contentDetails", {}).get("duration", ""))}
             for x in part:
                 if x["id"] in views: x["views"] = views[x["id"]]
+                if x["id"] in seconds and not x.get("length"): x["length"] = seconds[x["id"]]      # to know which share of a Short was watched
     except Exception as e: print("stats skipped:", e)
 
 GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
@@ -577,6 +580,8 @@ if __name__ == "__main__":
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
     learn_from_results(hist)
+    try: import places; places.update(CHANNEL, hist)              # Facebook and Instagram, by the same rules
+    except Exception as e: print("Facebook and Instagram numbers skipped:", repr(e)[:120])
     try: import learn; print(learn.status(hist))
     except Exception as e: print("learning status skipped:", repr(e)[:120])
     script = write_script(hist)

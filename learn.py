@@ -1,4 +1,5 @@
 """Learns from earlier videos: how long people watch, where they leave, and which thumbnails get clicks.
+The Facebook and Instagram numbers come from places.py and follow the same strict rules.
 Needs the wider YouTube permission (see SETUP_NEW.md). Without it everything here is skipped."""
 import csv, datetime, io
 import requests
@@ -29,10 +30,15 @@ def middle_of(numbers):
 
 def top_topics(hist):
     """Videos that clearly beat the channel's usual views (twice as many), best first. Empty until enough videos are old enough."""
-    old = [h for h in hist if h.get("id") and old_enough(h) and "views" in h][-30:]
-    if len(old) < MIN_COMPARE: return []
-    usual = middle_of([h["views"] for h in old])
-    return sorted([h for h in old if counts(h) and h["views"] >= 2 * usual], key=lambda h: -h["views"])[:5]
+    found = {}
+    for place in ("youtube", "facebook"):                        # each place is compared only with itself
+        old = [h for h in hist if h.get("id") and old_enough(h) and "views" in on(h, place)][-30:]
+        if len(old) < MIN_COMPARE: continue
+        views = lambda h: on(h, place)["views"]
+        usual = middle_of([views(h) for h in old])
+        for h in old:
+            if views(h) >= max(MIN_VIEWS, 2 * usual): found[h["id"]] = (max(found.get(h["id"], (0,))[0], views(h) / max(usual, 1)), h)
+    return [h for _, h in sorted(found.values(), key=lambda x: -x[0])[:5]]
 
 
 def retention(analytics, hist):
@@ -164,18 +170,44 @@ def clicked(hist):
     return sorted(out, key=lambda h: -h["ctr"])[:3]
 
 
+PLACES = ("youtube", "facebook", "instagram")
+
+
+def on(x, place):
+    """The numbers of one video or Short on one place. YouTube's are kept in the video itself."""
+    return x if place == "youtube" else x.get(place) or {}
+
+
+def shorts_that_count(hist, place):
+    return [x for h in hist[-30:] if old_enough(h) for x in h.get("shorts", []) if on(x, place).get("views", 0) >= MIN_SHORT_VIEWS]
+
+
 def shorts_notes(hist):
-    """Which Shorts did well. Only Shorts with enough views and age are compared, and only clear differences are named."""
-    done = [x for h in hist[-30:] if old_enough(h) for x in h.get("shorts", []) if x.get("views", 0) >= MIN_SHORT_VIEWS]
-    if len(done) < MIN_COMPARE: return []
-    show = lambda x: f"{x['title']} [{x.get('hook', '')}] ({x['views']} views" + (f", {x['watched_pct']:.0f}% watched)" if x.get("watched_pct") else ")")
-    best, _ = apart(done, lambda x: x["views"], 2)
-    seen = [x for x in done if x.get("watched_pct")]
-    _, worst = apart(seen, lambda x: x["watched_pct"], 1.25) if len(seen) >= MIN_COMPARE else ([], [])        # weak = people swiped away, not just few views
-    worst = [x for x in worst if x not in best]; out = []
-    if best: out.append("Our Shorts with the most views, title [words on top]: " + "; ".join(map(show, best)) + ". Choose moments, hooks and titles for the new Shorts that work the same way, without copying them.")
-    if worst: out.append("Our Shorts that people left early: " + "; ".join(map(show, worst)) + ". Avoid that kind.")
+    """Which Shorts did well on each place. Only Shorts with enough views and age are compared, and only clear differences are named.
+    The places are never mixed: 500 views on Instagram and 500 on YouTube do not mean the same."""
+    out = []; said = 0
+    for place in PLACES:
+        done = shorts_that_count(hist, place)
+        if len(done) < MIN_COMPARE: continue
+        get = lambda x: on(x, place)
+        show = lambda x: f"{x['title']} [{x.get('hook', '')}] ({get(x)['views']} views" + (f", {get(x)['watched_pct']:.0f}% watched)" if get(x).get("watched_pct") else ")")
+        best, _ = apart(done, lambda x: get(x)["views"], 2)
+        seen = [x for x in done if get(x).get("watched_pct")]
+        _, worst = apart(seen, lambda x: get(x)["watched_pct"], 1.25) if len(seen) >= MIN_COMPARE else ([], [])        # weak = people swiped away, not just few views
+        worst = [x for x in worst if x not in best]; name = {"youtube": "YouTube", "facebook": "Facebook", "instagram": "Instagram"}[place]
+        if best: out.append(f"Our Shorts with the most views on {name}, title [words on top]: " + "; ".join(map(show, best)) + ". Choose moments, hooks and titles for the new Shorts that work the same way, without copying them.")
+        if worst: out.append(f"Our Shorts that people left early on {name}: " + "; ".join(map(show, worst)) + ". Avoid that kind.")
+        said += bool(best or worst)
+    if said > 1: out.append("The same Shorts go to all these places. What two or more places show counts most; if they disagree, follow YouTube.")
     return out
+
+
+def facebook_notes(hist):
+    """The long videos on Facebook, with the same strict rules as on YouTube."""
+    done = [h for h in hist if h.get("id") and old_enough(h) and on(h, "facebook").get("views", 0) >= MIN_VIEWS and on(h, "facebook").get("watched_pct")]
+    if len(done) < MIN_COMPARE: return []
+    best, worst = apart(done, lambda h: h["facebook"]["watched_pct"], 1.25)
+    return ([("On Facebook, viewers watched most of: " + "; ".join(h["title"] for h in best))] if best else []) + ([("On Facebook, viewers left early on: " + "; ".join(h["title"] for h in worst))] if worst else [])
 
 
 def notes(hist):
@@ -202,12 +234,14 @@ def notes(hist):
         if len(low) >= MIN_VIDEOS and middle_of(low) < 60: out.append(f"Only about {round(middle_of(low))}% are still watching after 30 seconds, so make the opening stronger.")
     ctr = clicked(hist)
     if ctr: out.append("Titles and thumbnail words that clearly got more clicks: " + "; ".join(f"{h['title']} [{h.get('thumb_text', '')}]" for h in ctr))
-    out += shorts_notes(hist)
+    out += facebook_notes(hist) + shorts_notes(hist)
     return ("LESSONS FROM OUR EARLIER VIDEOS:\n" + "\n".join(out)) if out else ""
 
 
 def status(hist):
     """One line for the log: how much solid data there is."""
-    shorts = sum(x.get("views", 0) >= MIN_SHORT_VIEWS for h in hist if old_enough(h) for x in h.get("shorts", []))
-    return (f"LEARNING: {sum(map(counts, hist))} long videos count ({MIN_VIEWS}+ views, {MIN_DAYS}+ days), {shorts} Shorts count ({MIN_SHORT_VIEWS}+ views). "
+    long = {"YouTube": sum(map(counts, hist)), "Facebook": sum(old_enough(h) and on(h, "facebook").get("views", 0) >= MIN_VIEWS for h in hist)}
+    shorts = {p: len(shorts_that_count(hist, p.lower())) for p in ("YouTube", "Facebook", "Instagram")}
+    line = lambda d: ", ".join(f"{k} {v}" for k, v in d.items())
+    return (f"LEARNING: long videos that count ({MIN_VIEWS}+ views, {MIN_DAYS}+ days): {line(long)}. Shorts that count ({MIN_SHORT_VIEWS}+ views): {line(shorts)}. "
             + ("Lessons are used." if notes(hist) else "Not enough yet, so no lessons are used."))
