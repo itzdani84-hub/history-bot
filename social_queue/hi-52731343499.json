@@ -1,0 +1,24 @@
+{
+ "channel": "hi",
+ "run": "52731343499",
+ "items": [
+  {
+   "due": "2026-12-30T15:00:00+00:00",
+   "file": "short1.mp4",
+   "caption": "The Bronze Age Eruption That Changed History\n\nThe Day an Island Exploded\n\n#MinoanEruption #SantoriniVolcano #AncientMysteries #HistoryDocumentary",
+   "tries": 0
+  },
+  {
+   "due": "2026-12-30T20:00:00+00:00",
+   "file": "short2.mp4",
+   "caption": "The Mystery of Akrotiri's Missing People\n\nWhy Were No Bodies Found?\n\n#MinoanEruption #SantoriniVolcano #AncientMysteries #HistoryDocumentary",
+   "tries": 0
+  },
+  {
+   "due": "2026-12-31T13:00:00+00:00",
+   "file": "short3.mp4",
+   "caption": "When Santorini's Waves Smashed Ancient Crete\n\n150-Meter Tsunamis in the Aegean\n\n#MinoanEruption #SantoriniVolcano #AncientMysteries #HistoryDocumentary",
+   "tries": 0
+  }
+ ]
+}
