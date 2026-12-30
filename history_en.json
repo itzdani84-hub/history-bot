@@ -891,24 +891,27 @@
     "id": "lNaKQgXGYEw",
     "title": "The Final Seconds of Flight 932",
     "hook": "The Deadliest Sports Tragedy",
-    "views": 5
+    "views": 6,
+    "length": 40
    },
    {
     "id": "gChOXmI9nY8",
     "title": "Why Did Flight 932 Keep Descending?",
     "hook": "Into the Fog",
-    "views": 54
+    "views": 55,
+    "length": 56
    },
    {
     "id": "XyitAnVe74w",
     "title": "The Legacy of the Marshall Fountain",
     "hook": "Never Forgotten",
-    "views": 47
+    "views": 47,
+    "length": 52
    }
   ],
   "views": 2,
   "ctr": 0.0,
-  "shown": 6
+  "shown": 7
  },
  {
   "title": "Dyatlov Pass Incident: What Killed the 9 Hikers in 1959?",
@@ -1331,24 +1334,27 @@
     "id": "8CtndytgfvU",
     "title": "Why Did Nine Hikers Flee Their Tent?",
     "hook": "Fleeing into minus forty degrees",
-    "views": 6
+    "views": 7,
+    "length": 41
    },
    {
     "id": "Mchs8x2qmqc",
     "title": "The Discovery of the Dyatlov Campsite",
     "hook": "Slashed from the inside",
-    "views": 13
+    "views": 14,
+    "length": 54
    },
    {
     "id": "XOg8IZR1E-8",
     "title": "The Shocking Secrets in the Ravine",
     "hook": "Found under four meters of snow",
-    "views": 2
+    "views": 4,
+    "length": 55
    }
   ],
   "views": 0,
   "ctr": 0.0,
-  "shown": 37
+  "shown": 42
  },
  {
   "title": "Baker Street Robbery 1971: The Tunnel Heist Recorded Live",
@@ -1807,22 +1813,27 @@
     "id": "hZZEHDNXuFY",
     "title": "The Walkie-Talkie Bank Heist",
     "hook": "Secrets Heard on Radio",
-    "views": 4
+    "views": 5,
+    "length": 38
    },
    {
     "id": "AHPsp6ElP_4",
     "title": "Amateur Radio Catches Bank Thieves",
     "hook": "Broadcast Over the Airwaves",
-    "views": 3
+    "views": 8,
+    "length": 50
    },
    {
     "id": "ChKbnzYf4fI",
     "title": "Why Are the Baker Street Files Locked?",
     "hook": "Sealed Until 2071",
-    "views": 0
+    "views": 10,
+    "length": 50
    }
   ],
-  "views": 5
+  "views": 5,
+  "ctr": 0.025,
+  "shown": 120
  },
  {
   "title": "Challenger Disaster 1986: The Fatal Warning NASA Ignored",
@@ -2316,17 +2327,442 @@
    {
     "id": "3Sx1cQkcByc",
     "title": "The Fatal Seconds of Space Shuttle Challenger",
-    "hook": "The Warning NASA Ignored"
+    "hook": "The Warning NASA Ignored",
+    "views": 1173,
+    "length": 31
    },
    {
     "id": "CUe8MWA3prE",
     "title": "Engineers Tried to Stop the Challenger Launch",
-    "hook": "The Midnight Teleconference"
+    "hook": "The Midnight Teleconference",
+    "views": 4,
+    "length": 56
    },
    {
     "id": "65YrZDxGF9I",
     "title": "How a Physicist Exposed NASA's Flaw",
-    "hook": "Feynman's Cold Water Test"
+    "hook": "Feynman's Cold Water Test",
+    "views": 0,
+    "length": 55
+   }
+  ],
+  "views": 27,
+  "facebook": {
+   "views": 1379,
+   "read": "2026-12-30"
+  }
+ },
+ {
+  "title": "Bay of Pigs Invasion 1961: Why the CIA Plot Failed",
+  "wiki": "Bay of Pigs Invasion",
+  "mode": "news",
+  "famous": true,
+  "thumb_style": "impact",
+  "thumb_text": "FAILED COVERT OP",
+  "date": "2026-12-30",
+  "id": "W_HZ6p110vo",
+  "length": 991,
+  "marks": [
+   [
+    0,
+    "On the damp sands of Playa Girón, gunfire echoes across the water as stranded men realize their radios are ruined and help is not coming."
+   ],
+   [
+    11,
+    "Over fourteen hundred trained fighters sailed secretly toward Cuba."
+   ],
+   [
+    17,
+    "Their clandestine invasion was crushed in just three days."
+   ],
+   [
+    20,
+    "A secret superpower operation unraveled before the entire world."
+   ],
+   [
+    25,
+    "How did an elaborately planned covert landing collapse so swiftly into total defeat?"
+   ],
+   [
+    32,
+    "To understand how this operation unraveled, we must go to the Zapata Peninsula, a remote expanse of dense mangrove swamps, coral reefs, and isolated coastal tracks."
+   ],
+   [
+    44,
+    "Tensions between Washington and Havana were rooted in decades of history, beginning on 20 May 1902 when American military authorities handed control to Cuba's first president."
+   ],
+   [
+    55,
+    "American influence expanded rapidly, and by 1905, non-Cuban North American citizens owned sixty percent of all rural properties across the island."
+   ],
+   [
+    65,
+    "Between 1906 and 1921, thousands of American Marines returned to the island on multiple occasions to intervene in internal political disputes."
+   ],
+   [
+    75,
+    "In 1940, Cuba adopted a progressive constitution guaranteeing minimum wages, free expression, workers' compensation, and voting rights for women."
+   ],
+   [
+    85,
+    "That same year, General Fulgencio Batista was elected president, later moving to Florida before returning to stage a coup in March 1952."
+   ],
+   [
+    94,
+    "Batista suspended the scheduled elections and named his system disciplined democracy, but many citizens saw an intolerable one-man dictatorship."
+   ],
+   [
+    103,
+    "Now let us go back to December 1956, when Fidel Castro began leading a guerrilla insurgency from the rugged Sierra Maestra mountains."
+   ],
+   [
+    112,
+    "Castro organized his 26th of July Movement into secret ten-person cells, ensuring no individual unit knew the identities of the others."
+   ],
+   [
+    121,
+    "Facing growing military defeats, Batista resigned on 31 December 1958 and fled the country, taking an amassed fortune exceeding three hundred million dollars."
+   ],
+   [
+    136,
+    "In early January 1959, Castro entered Havana to overwhelming public acclaim, as citizens celebrated the end of the dictatorship."
+   ],
+   [
+    147,
+    "Yet revolutionary tribunals soon began across the country, resulting in hundreds of executions for figures accused of torture under Batista."
+   ],
+   [
+    158,
+    "International critics condemned the proceedings as vengeful, but Castro defended them, stating revolutionary justice was based on moral conviction rather than legal precepts."
+   ],
+   [
+    171,
+    "In April 1959, Castro announced that democratic elections would be delayed under the slogan 'revolution first, elections later,' before canceling them outright."
+   ],
+   [
+    184,
+    "Through the National Institute for Agrarian Reform, the new administration expropriated vast private estates and redistributed ownership to the state."
+   ],
+   [
+    195,
+    "You may be wondering why the United States, which initially recognized Castro, turned so decisively toward hostility within a single year."
+   ],
+   [
+    205,
+    "The answer lies in growing Cold War fears, as Castro legalized the Communist Party, strengthened ties with Moscow, and expropriated one point five billion dollars in American-owned assets."
+   ],
+   [
+    218,
+    "When American oil companies refused to refine crude oil purchased from the Soviet Union, Castro seized the refineries, prompting Washington to cancel sugar imports."
+   ],
+   [
+    229,
+    "Tensions exploded internally on 20 October 1959, when army commander Huber Matos resigned, accusing Castro of burying the true goals of the revolution."
+   ],
+   [
+    242,
+    "Shortly after, young agrarian official Dr. Manuel Artime resigned in protest, went into hiding, and escaped Cuba on a freighter bound for the United States."
+   ],
+   [
+    253,
+    "In Washington, President Dwight D. Eisenhower authorized thirteen million dollars on 17 March 1960 for a covert plan to remove Castro from power."
+   ],
+   [
+    265,
+    "Let us explain the Central Intelligence Agency simply: created in 1947, it was designed to counter Soviet influence through intelligence gathering and covert operations."
+   ],
+   [
+    280,
+    "CIA planner Richard M. Bissell Jr. was placed in charge of the operation, recruiting veteran intelligence officers including David Atlee Phillips and E. Howard Hunt."
+   ],
+   [
+    291,
+    "The initial objective was to support anti-communist opposition in Cuba while avoiding any visible appearance of direct United States intervention."
+   ],
+   [
+    299,
+    "Exile recruitment surged, and a specialized force named Brigade 2506 was formed, beginning with a core group of just twenty-eight men."
+   ],
+   [
+    309,
+    "Recruits were told an anonymous Cuban millionaire was funding their training, though they soon jokingly called their invisible benefactor Uncle Sam."
+   ],
+   [
+    317,
+    "Former army officer José Pepe San Román took military command of the brigade, while Dr. Manuel Artime served as its political leader."
+   ],
+   [
+    326,
+    "For intensive infantry preparation, the CIA moved the force to a remote coffee plantation base code-named JMTrax in the mountains of Guatemala."
+   ],
+   [
+    336,
+    "Near Retalhuleu, the CIA constructed an airfield where members of the Alabama Air National Guard trained Cuban pilots on Douglas B-26 Invader bombers."
+   ],
+   [
+    346,
+    "At Fort Knox and Fort Benning, recruits learned to operate M41 Walker Bulldog tanks, while demolition teams trained along the bayous of Louisiana."
+   ],
+   [
+    355,
+    "To assemble a navy, the CIA purchased five cargo ships from the Miami-based Garcia Line to transport thirty days of supplies, weapons, and fuel."
+   ],
+   [
+    363,
+    "In November 1960, John F. Kennedy won the presidential election, inheriting an operation that was rapidly expanding far beyond its original guerrilla scope."
+   ],
+   [
+    374,
+    "The CIA originally planned to land at the town of Trinidad, which had good port facilities and an escape route into the Escambray Mountains."
+   ],
+   [
+    382,
+    "Kennedy rejected Trinidad because it was too noisy militarily and lacked an airfield large enough for bombers, making deniability impossible."
+   ],
+   [
+    388,
+    "On 4 April 1961, Kennedy gave final approval to Operation Zapata, moving the landing eighty miles west to the isolated and swampy Bay of Pigs."
+   ],
+   [
+    405,
+    "Top military advisers had private doubts about the plan's viability without open American air power, but their hesitations were largely muted in White House meetings."
+   ],
+   [
+    417,
+    "Security in Cuba was already on alert, as indiscreet talk in Miami and a Radio Moscow broadcast had publicly predicted an invasion within days."
+   ],
+   [
+    428,
+    "Che Guevara ordered the armed forces and militia to prepare, asserting that all of the Cuban people must become an armed guerrilla army."
+   ],
+   [
+    437,
+    "In the early hours of 14 April, the invasion convoy loaded with fourteen hundred troops set sail from Puerto Cabezas in Nicaragua under total darkness."
+   ],
+   [
+    448,
+    "If you are finding this detailed historical chronicle engaging, take a brief moment to like the video and support our channel."
+   ],
+   [
+    455,
+    "At six in the morning on 15 April, eight exile-piloted B-26 bombers launched surprise airstrikes against three Cuban military airfields."
+   ],
+   [
+    465,
+    "The CIA had painted the bombers with false Cuban air force insignia to make it appear that internal military defectors had carried out the strike."
+   ],
+   [
+    474,
+    "To reinforce the cover story, pilot Mario Zúñiga flew a pre-damaged B-26 to Miami, falsely claiming to press reporters that he had defected from Cuba."
+   ],
+   [
+    484,
+    "At the United Nations, Ambassador Adlai Stevenson displayed photographs of Zúñiga's plane, completely unaware the CIA had lied to him about the operation."
+   ],
+   [
+    494,
+    "Though several aircraft were destroyed, surviving Cuban Sea Furies and armed T-33 jet trainers remained intact and ready for combat."
+   ],
+   [
+    503,
+    "Immediately after the strikes, Cuban national police arrested between twenty thousand and one hundred thousand suspected dissidents, crushing any internal uprising."
+   ],
+   [
+    513,
+    "Fearing that international exposure was growing, President Kennedy made a fateful decision on 16 April to cancel the planned second wave of dawn airstrikes."
+   ],
+   [
+    522,
+    "At midnight on 17 April 1961, the command ships Blagar and Barbara J led the invasion transports into the silent waters of the Bay of Pigs."
+   ],
+   [
+    538,
+    "Frogmen approaching the shore were shocked to encounter jagged coral reefs, which CIA photo analysts had mistakenly identified as harmless seaweed."
+   ],
+   [
+    548,
+    "Engine failures and smashed hulls delayed the landings for hours, leaving the troops far behind schedule as dawn began to break."
+   ],
+   [
+    557,
+    "At Playa Larga, the frogmen found the beach illuminated by floodlights, and a passing Cuban militia Jeep opened fire before transmitting an emergency alert."
+   ],
+   [
+    568,
+    "Castro was awakened at three in the morning, immediately placing all units on maximum alert and dispatching forces toward the coast."
+   ],
+   [
+    576,
+    "As soldiers scrambled through the surf, saltwater soaked their field radios, leaving commanders San Román at Blue Beach and Erneido Oliva at Red Beach unable to communicate."
+   ],
+   [
+    587,
+    "At six-thirty in the morning, surviving Cuban Air Force Sea Furies and T-33 jets attacked the transport ships unloading in the bay."
+   ],
+   [
+    598,
+    "Rockets crippled the freighter Houston, forcing its captain to beach the burning vessel on the western shore with most medical supplies lost."
+   ],
+   [
+    605,
+    "One hundred and seventy-seven paratroopers were dropped inland during Operation Falcon, but their heavy weapons were swallowed by the swamps."
+   ],
+   [
+    616,
+    "At nine-thirty, rockets struck the freighter Río Escondido, which exploded in three massive fireballs, destroying ten days of ammunition and fuel."
+   ],
+   [
+    626,
+    "Terrified by the devastating air strikes, the remaining cargo ships Atlántico and Caribe fled south into international waters."
+   ],
+   [
+    635,
+    "Though American destroyers later intercepted the Atlántico and convinced her to turn back, the Caribe sailed over two hundred miles away, returning too late."
+   ],
+   [
+    645,
+    "Cuban battlefield commander José Ramón Fernández organized a fierce counter-offensive, rushing cadets and Soviet T-34 tanks toward the beachhead."
+   ],
+   [
+    656,
+    "On the afternoon of 17 April, brigadista M41 tanks repelled advancing militia in what Cubans remember as the Slaughter of the Lost Battalion."
+   ],
+   [
+    670,
+    "Castro arrived personally at the Central Australia sugar mill, establishing his frontline headquarters just miles from the fighting."
+   ],
+   [
+    679,
+    "By the night of 18 April, Cuban artillery opened fire with thousands of shells on the defenders holding Playa Larga."
+   ],
+   [
+    688,
+    "Over two thousand Cuban troops and twenty T-34 tanks assaulted the position, facing just three hundred and seventy brigadistas."
+   ],
+   [
+    698,
+    "By dawn on 18 April, Erneido Oliva's men had exhausted their mortar rounds and ammunition, forcing a desperate retreat toward Girón."
+   ],
+   [
+    708,
+    "In Moscow, Soviet Premier Nikita Khrushchev sent a stern telegram to Kennedy, warning that the Soviet Union would not allow an American occupation of Cuba."
+   ],
+   [
+    720,
+    "On the afternoon of 18 April, exile B-26 bombers attacked a twelve-bus convoy carrying Cuban troops and civilians, inflicting heavy casualties with bombs and napalm."
+   ],
+   [
+    733,
+    "By the morning of 19 April, the situation for Brigade 2506 was catastrophic, with ammunition nearly exhausted and no fresh supplies arriving."
+   ],
+   [
+    741,
+    "In a final desperate sortie, four American volunteer pilots from the Alabama Air National Guard flew B-26 bombers to support the beachhead."
+   ],
+   [
+    753,
+    "Cuban T-33 jets intercepted the mission, shooting down two aircraft and killing all four American airmen, including pilot Thomas Pete Ray."
+   ],
+   [
+    762,
+    "On the ground, Cuban tanks pressed the assault, and San Román transmitted his final message: 'I have nothing left to fight with. I am heading to the woods.'"
+   ],
+   [
+    774,
+    "Destroyers USS Eaton and USS Murray moved close to the shore to evacuate survivors, but heavy artillery fire from Cuban tanks forced them to withdraw."
+   ],
+   [
+    785,
+    "On 20 April 1961, the remaining fighters of Brigade 2506 surrendered, bringing an end to three days of fierce combat."
+   ],
+   [
+    796,
+    "In total, one hundred and six members of the invasion force lost their lives, including sixty-seven killed in action and ten executed by firing squad."
+   ],
+   [
+    808,
+    "Cuban government armed forces suffered one hundred and seventy-six soldiers killed in action, while an estimated two thousand militiamen were killed or wounded."
+   ],
+   [
+    820,
+    "Tragically, nine captured brigade members died of asphyxiation during their transfer to Havana when they were locked inside a sealed, airtight truck container."
+   ],
+   [
+    830,
+    "Over twelve hundred captured brigadistas were held in Cuban prisons, where they were publicly interrogated on live national television."
+   ],
+   [
+    839,
+    "In March 1962, one thousand one hundred and seventy-nine prisoners were tried for treason and sentenced to thirty years in prison."
+   ],
+   [
+    852,
+    "In December 1962, American lawyer James B. Donovan signed an agreement with Castro to exchange eleven hundred and thirteen prisoners for fifty-three million dollars in food and medicine."
+   ],
+   [
+    866,
+    "On Christmas Eve 1962, the freed prisoners arrived in Miami to emotional reunions with their families after twenty months in captivity."
+   ],
+   [
+    874,
+    "Days later, President Kennedy and his wife Jacqueline attended a ceremony at the Miami Orange Bowl, where veterans presented the brigade flag."
+   ],
+   [
+    884,
+    "Kennedy publicly took full responsibility for the disaster, famously noting that victory has a hundred fathers, but defeat is an orphan."
+   ],
+   [
+    894,
+    "Behind closed doors, Kennedy was furious, forcing the resignations of CIA Director Allen Dulles, Deputy Director Charles Cabell, and planner Richard Bissell."
+   ],
+   [
+    904,
+    "In November 1961, CIA Inspector-General Lyman Kirkpatrick completed a classified internal report that remained secret for nearly four decades."
+   ],
+   [
+    913,
+    "The report concluded that the agency had exceeded its capabilities, failed to realistically assess risks, and completely misjudged the Cuban population's support for Castro."
+   ],
+   [
+    923,
+    "Psychologists and historians later pointed to the invasion planning as the textbook example of groupthink, where dissenting doubts were systematically silenced."
+   ],
+   [
+    933,
+    "Weighing the evidence honestly, supporters of the brigade argue that had President Kennedy authorized direct air support, the beachhead could have held."
+   ],
+   [
+    944,
+    "Yet evidence against this view shows that fourteen hundred men without an escape route could never have overcome hundreds of thousands of mobilized Cuban defenders."
+   ],
+   [
+    956,
+    "What this history teaches us is that military technology and covert funding cannot replace an accurate understanding of a foreign nation's political reality."
+   ],
+   [
+    967,
+    "The failed invasion pushed Cuba directly into the arms of the Soviet Union, setting the stage just eighteen months later for the Cuban Missile Crisis."
+   ],
+   [
+    977,
+    "Was the disaster at the Bay of Pigs doomed from its planning, or did the cancellation of air support seal its fate? Share your thoughts below, and subscribe for more deep historical investigations."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "FVKIkguw6CY",
+    "title": "When Disguised Bombers Attacked Cuba",
+    "hook": "The deceptive air strike revealed"
+   },
+   {
+    "id": "xa2jMqgXDkw",
+    "title": "Disaster at the Bay of Pigs",
+    "hook": "The landing falls into chaos"
+   },
+   {
+    "id": "xInIPdf3t8s",
+    "title": "How Brigade 2506 Was Defeated",
+    "hook": "The final hours on the sand"
    }
   ]
  }
