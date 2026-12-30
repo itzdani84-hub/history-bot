@@ -25,14 +25,14 @@ def _open(browser, scenes, theme, size, short):
         page.evaluate("t => window.seek(t)", t)
         i = next((i for i, s in enumerate(scenes) if t < s["end"]), len(scenes) - 1)
         s = scenes[i]; l, d = max(t - s["start"], 0), s["end"] - s["start"]
-        url = depth = None; view = q = b = 0
+        url = depth = None; view = q = b = 0; z, a = d, 0
         if cuts[i]:
             b = max(n for n, c in enumerate(cuts[i]) if c[0] <= l + 1e-6)
             a, url, view = cuts[i][b]; z = cuts[i][b + 1][0] if b + 1 < len(cuts[i]) else d
             if url is None: fr = s["frames"]; url = fr[min(int(l * CLIP_FPS + 1e-6), len(fr) - 1)]
             else: depth = (s.get("depth") or {}).get(url)
             q = min((l - a) / max(z - a, 0.1), 1)
-        page.evaluate("a => window.show(...a)", [url, depth, view, q, i + b])
+        page.evaluate("a => window.show(...a)", [url, depth, view, q, i + b, *graphics.framing(s, b, len(cuts[i])), z - a, l, s.get("pace") or "normal"])
         return base64.b64decode(cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 85, "optimizeForSpeed": True})["data"])
     return page, shoot
 

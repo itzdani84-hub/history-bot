@@ -1,5 +1,6 @@
 """History graphics and pacing. Checks what the writer asked for (map routes, day counter, timeline, title card),
 so a wrong number or a missing field only removes that one graphic and never breaks the video."""
+import random, re
 
 OPENING = 5             # the first scenes are the fast cold open; the title card comes right after them
 PACES = ("fast", "normal", "slow")
@@ -27,6 +28,52 @@ def clean_map(m):
     return _place(m) or (route[0] if route else None)
 
 
+FX = ("snow", "rain", "storm", "embers", "dust", "fog", "bubbles", "stars", "leaves", "sparks", "scratches")
+LIGHTS = ("sunny", "golden", "cold", "night", "storm", "fire", "indoor", "plain")
+CAMERAS = ("push", "pull", "drift", "rise", "still", "shake")
+# When the writer names no light, the picture descriptions decide.
+LIGHT_WORDS = (("night", r"\b(night|midnight|moonlit|moonlight|starry|darkness)\b"), ("fire", r"\b(fire|flames?|burning|lava|erupt\w*|explosion|explod\w*|inferno)\b"),
+               ("cold", r"\b(snow\w*|ice|icy|frozen|glacier|arctic|antarctic|blizzard|winter|frost\w*)\b"), ("storm", r"\b(storm\w*|rain\w*|thunder\w*|grey sky|overcast|fog\w*|mist\w*)\b"),
+               ("golden", r"\b(sunset|sunrise|dawn|dusk|golden hour)\b"), ("indoor", r"\b(room|office|interior|cabin|cell|corridor|tunnel|vault|cockpit|courtroom|laboratory|candle\w*|lamp\w*)\b"),
+               ("sunny", r"\b(sunny|bright|sunlight|daylight|blue sky|noon|midday|tropical|beach|desert)\b"))
+
+
+def light_of(s):
+    if s.get("light") in LIGHTS: return s["light"]
+    text = " ".join(str(x) for x in s.get("images") or []).lower()
+    hits = [(len(re.findall(p, text)), -n, k) for n, (k, p) in enumerate(LIGHT_WORDS)]
+    return max(hits)[2] if max(hits)[0] else "plain"
+
+
+def camera_of(s, rnd, before):
+    """How the camera moves in this scene. What the writer asked for comes first, but never the same move three scenes in a row."""
+    want = s.get("camera")
+    if s["pace"] != "fast" and want == "shake": want = "push"                          # shaking only in action
+    if want in CAMERAS and before[-2:] != [want, want]: return want
+    choice = {"fast": ["push", "drift", "shake", "pull"], "slow": ["still", "pull", "drift"]}.get(s["pace"], ["drift", "push", "rise", "pull"])
+    return rnd.choice([c for c in choice if c not in before[-1:]])
+
+
+def look(scenes):
+    """Light, camera and scene change of every scene, so that the picture follows the story and not a fixed pattern."""
+    rnd, moves, loud = random.Random(" ".join(str(s.get("say", ""))[:20] for s in scenes[:8])), [], -9
+    extra = {"dust": 0, "scratches": 0, "sparks": 0, "embers": 0}
+    for i, s in enumerate(scenes):
+        s["fx"] = s.get("fx") if s.get("fx") in FX else ""
+        if s["fx"] in extra:                                                          # these get tiring: in at most one scene of eight
+            extra[s["fx"]] += 1
+            if extra[s["fx"]] > max(2, len(scenes) // 8): s["fx"] = ""
+        s["light"] = light_of(s)
+        if s["fx"] == "snow" and s["light"] in ("sunny", "golden", "fire"): s["fx"] = ""       # no snow in the sun
+        s["camera"] = camera_of(s, rnd, moves); moves.append(s["camera"])
+        big = s.get("sfx") in ("impact", "thunder")
+        if i == 0: s["cut"] = "cut"
+        elif s.get("chapter"): s["cut"] = "black"                                      # a new part starts out of the dark
+        elif big and i - loud >= 8: s["cut"] = "flash"; loud = i                       # the white flash only for big moments, far apart
+        elif s["pace"] == "slow" or (s["pace"] == "normal" and rnd.random() < .35): s["cut"] = "soft"
+        else: s["cut"] = "cut"
+
+
 def prepare(script):
     """Changes script["scenes"] in place."""
     scenes, legend = script["scenes"], script.get("mode") == "legend"
@@ -36,6 +83,7 @@ def prepare(script):
         s["map"] = None if legend else clean_map(s.get("map"))
         n = _number(s.pop("day", None), 1, 9999)
         if n and not legend and i >= OPENING and int(n) > day: s["counter"] = [day, int(n)]; day = int(n)
+    look(scenes)
     title = str(script.get("film_title") or "").strip()[:36]
     if title and len(scenes) > OPENING + 5:
         s = scenes[OPENING]; s["titlecard"] = title; s["map"] = None; s["stat"] = ""; s.pop("counter", None)
@@ -59,6 +107,14 @@ LEAST = {"fast": 1.2, "normal": 2.0, "slow": 3.2}     # a picture is never short
 def fits(s, seconds):
     """How many different pictures there is time for in this many seconds of the scene."""
     return max(1, int(seconds / LEAST[s.get("pace") if s.get("pace") in HOLD else "normal"]))
+
+def framing(s, b, n):
+    """The camera move of cut number b in a scene: [move, direction]. The first cut has the scene's own move, later ones a quieter one."""
+    move, rnd = s.get("camera") or "drift", random.Random(f"{s.get('start')}{n}")
+    side = 1 if rnd.random() < .5 else -1
+    if b and move != "shake": move = {"push": "drift", "pull": "still", "drift": "push", "rise": "drift", "still": "still"}[move] if b % 2 else move
+    return [move, side * (-1 if b % 2 else 1)]
+
 
 def beats(s, short=False, fps=24):
     """The cuts inside one scene: [(second it starts, picture or None for the moving clip, view 0 wide / 1-2 closer)]."""

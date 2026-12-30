@@ -96,6 +96,15 @@ def add_clips(scenes):
 PICTURES = 3     # for every scene
 ART = ["cinematic photorealistic film still", "dramatic oil painting", "graphic novel art with bold ink", "vintage sepia photograph", "soft watercolor illustration", "detailed 3D render, moody light"]
 
+PEOPLE = re.compile(r"HERO|\b(man|men|woman|women|boys?|girls?|child|children|person|people|crowd|crew|soldiers?|sailors?|officers?|guards?|villagers?|passengers?|survivors?|workers?|engineers?|scientists?|"
+                    r"pilots?|captain|captives?|hostages?|prisoners?|police|commandos?|thieves|thief|family|families|father|mother|explorers?|doctors?|reporters?|priests?|king|queen|face|faces|hands)\b", re.I)
+HAPPY = re.compile(r"\b(smil\w*|laugh\w*|grin\w*|joy\w*|happy|happily|cheer\w*|celebrat\w*|danc\w*|hug\w*|reunit\w*|reunion)\b", re.I)
+
+def faces(prompt):
+    """Without this the picture AI makes nearly everyone smile, also in the middle of a tragedy."""
+    if HAPPY.search(prompt) or not PEOPLE.search(prompt): return ""
+    return " Serious, tense, natural faces with closed mouths, eyes on what they are doing, unposed like a news photograph."
+
 def ai_images(scenes, theme, script, hist=(), tall=()):
     """tall: numbers of the scenes that appear in a Short. They also get upright pictures that fill a phone screen."""
     import depth as measure, graphics, thumbs, time
@@ -104,8 +113,8 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
     match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
     # only the pictures there is time to show; a scene that opens with a stock clip needs them all
     use = lambda s: (s.get("images") or [])[:PICTURES if os.getenv("CLIPS") == "on" else min(PICTURES, graphics.fits(s, s["end"] - s["start"]))]
-    jobs = [(i, f"{p}.{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in use(s)]
-    jobs += [(("tall", i), f"{p}.{match} {ART[theme % 6]}, tall vertical framing, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
+    jobs = [(i, f"{p}.{faces(p)}{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in use(s)]
+    jobs += [(("tall", i), f"{p}.{faces(p)}{match} {ART[theme % 6]}, tall vertical framing, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
              for i in sorted(tall) for p in use(scenes[i])]
     full = sum(len((s.get("images") or [])[:PICTURES]) * (2 if i in tall else 1) for i, s in enumerate(scenes))
     tj = []
@@ -390,14 +399,15 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "setting": "the season, weather, landscape, country and year that every picture of this story must match, under 20 words",
 "film_title": "2-4 powerful English words, like the title of a film",
 "timeline": [{{"when": "year or short date in English", "what": "2-3 English words", "scene": "number of the scene that tells it"}}, "3 to 5 turning points of the story in time order, only dates the story really has, none in the first 7 scenes or the last scene; [] if it has fewer than 3"],
-"mood": "one of: dark, epic, sad, mystery", "playlist": "one of: {', '.join(PLAYLISTS)}",
+"mood": "music for the first half, one of: dark, epic, sad, mystery", "mood_end": "music for the second half, where the story turns: a different one of the same four", "playlist": "one of: {', '.join(PLAYLISTS)}",
 "thumb_text": "2-3 BIG curiosity words in Latin letters", "thumb_sub": "1-3 word label",
 "thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face with strong emotion, the story's main danger clearly visible behind them (never a microphone, radio or other side object as the main subject), second = a huge dramatic wide scene of the biggest event of the story as it happens (eruption, flood, collapse, battle) with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
 "shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars"}}, "3 different parts in total"],
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
-"pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
+"pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches. Only what is really in the air at that place and moment: never snow outside a snowy place, most scenes have none",
+"light": "the light of this scene as it really was, one of: sunny, golden (sunrise or sunset), cold (snow, ice), night, storm (rain, grey sky), fire, indoor, plain", "camera": "how the camera feels here, one of: push (tension, a face), pull (revealing how big or how lonely it is), drift (landscapes, journeys), rise (towers, ships, mountains), still (grief, silence, a hard fact), shake (only in the middle of a disaster or chase)", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 3, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
-"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. Name the feeling on every visible face (fear, worry, exhaustion, concentration, grief, anger); nobody smiles unless the sentence itself is happy. No two people simply facing each other, talking or shaking hands, unless the sentence says exactly that. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
 {ending_source}"""
     def ask():
@@ -479,7 +489,7 @@ def narrate(groups):
             asyncio.run(edge(" ".join(s["say"] for s in g), OUT/f"e{i}.mp3"))
             sh("ffmpeg","-y","-i",str(OUT/f"e{i}.mp3"),"-af","highpass=f=70,equalizer=f=140:t=q:w=1:g=2,equalizer=f=3500:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=3:makeup=2",str(OUT/f"v{i}.wav"))
 
-def make_audio(scenes, mood=""):
+def make_audio(scenes, mood="", mood_end="", avoid=()):
     groups = chunks(scenes); narrate(groups)
     t, parts = 0.0, []
     for i, g in enumerate(groups):
@@ -494,7 +504,7 @@ def make_audio(scenes, mood=""):
     (OUT/"list.txt").write_text("\n".join(parts))
     sh("ffmpeg","-y","-f","concat","-safe","0","-i",str(OUT/"list.txt"),str(OUT/"voice.wav"))
     import audio
-    ev = audio.mix(scenes, t, OUT, STYLE, mood=mood)
+    ev = audio.mix(scenes, t, OUT, STYLE, mood=mood, mood_end=mood_end, avoid=avoid)
     print("sound effects:", [(round(x[0]), x[1]) for x in ev])
     return t
 
@@ -612,7 +622,7 @@ def learn_from_results(hist):
 def save_history(hist): HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
 
 if __name__ == "__main__":
-    import render, shorts, extras
+    import render, shorts, extras, audio
     hist = json.loads(HIST.read_text()) if HIST.exists() else []
     update_stats(hist)
     learn_from_results(hist)
@@ -630,7 +640,7 @@ if __name__ == "__main__":
     STYLE = len(hist) % 6
     count = int(os.getenv("SHORTS") or 3)
     if PREVIEW: count = min(count, 1)
-    total = make_audio(script["scenes"], script.get("mood", ""))               # the voice first: it decides which scenes fit into the Shorts
+    total = make_audio(script["scenes"], script.get("mood", ""), script.get("mood_end", ""), [m for h in hist[-3:] for m in h.get("music", [])])               # the voice first: it decides which scenes fit into the Shorts
     cuts = shorts.windows(script["scenes"], script.get("shorts"), count) if count else []
     tall = {i for i, s in enumerate(script["scenes"]) for a, b, *_ in cuts if a <= s["start"] < b}
     ai = ai_images(script["scenes"], theme, script, hist, tall)
@@ -659,7 +669,7 @@ if __name__ == "__main__":
     vid, short_ids, made, shared = None, [], [], []
     if up:
         vid = upload(script)
-        hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "famous": script.get("famous"), "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
+        hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "famous": script.get("famous"), "music": audio.USED[:], "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
                      "date": datetime.date.today().isoformat(), "id": vid, "length": round(total),
                      "marks": [(round(s["start"]), s["say"]) for s in sc]})
         for h in hist[:-30]: h.pop("marks", None)

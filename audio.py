@@ -16,7 +16,7 @@ def events(scenes):
         if not name and s.get("chapter") and i > 0: name = "whoosh"   # new chapter
         if name:
             ev.append((max(s["start"] - sfx.LEAD.get(name, 0.3 if name == "whoosh" else 0.0), 0.0), name, sfx.EFFECTS[name][1]))
-        elif i > 0:                                                   # soft swish on every other scene change
+        elif s.get("map") and i > 0:                                  # a map flies in; all other scene changes are silent
             ev.append((max(s["start"] - 0.3, 0.0), "whoosh", 0.16))
     return ev
 
@@ -24,30 +24,46 @@ def events(scenes):
 MOODS = ("dark", "epic", "sad", "mystery")
 
 
-def pick_track(mood, root="music"):
-    """A real track from music/<mood>/, else any track in music/, else None."""
+USED = []                          # the tracks of this video, saved with it so that the next videos take others
+
+
+def pick_track(mood, root="music", avoid=()):
+    """A real track from music/<mood>/, else any track in music/, else None. Tracks in `avoid` are only used when nothing else is left."""
     ok = lambda p: p.is_file() and p.suffix.lower() in (".mp3", ".m4a", ".wav", ".ogg", ".flac")
-    for folder in ([Path(root) / mood] if mood in MOODS else []) + [Path(root)]:
-        found = [p for p in folder.glob("*") if ok(p)]
-        if not found and folder == Path(root): found = [p for p in folder.rglob("*") if ok(p)]
-        if found: return random.choice(found)
+    every = sorted(p for p in Path(root).rglob("*") if ok(p))
+    mine = [p for p in every if mood in MOODS and p.parent.name == mood]
+    for group in ([p for p in mine if p.name not in avoid], [p for p in every if p.name not in avoid] if mine else [], mine, every):
+        if group: return random.choice(group)
     return None
 
 
-def music_bed(out, style, mood):
-    track = pick_track(mood)
-    if track:
-        try:
-            sh("ffmpeg", "-y", "-i", str(track), "-vn", "-af", "loudnorm=I=-18:TP=-2", "-ar", "44100", "-ac", "2", str(out / "music.wav"))
-            print("MUSIC:", track); return out / "music.wav"
-        except Exception as e: print("music file skipped:", track, type(e).__name__)
+def turn(scenes, total):
+    """Where the music changes: at the new chapter nearest to 55 % of the video."""
+    marks = [s["start"] for s in scenes if s.get("chapter") and .4 * total < s["start"] < .75 * total]
+    return min(marks, key=lambda t: abs(t - .55 * total)) if marks else .55 * total
+
+
+def music_bed(out, style, mood, mood_end="", total=0, change=0, avoid=()):
+    first = pick_track(mood, avoid=avoid)
+    if first:
+        second = pick_track(mood_end if mood_end in MOODS and mood_end != mood else "", avoid=[*avoid, first.name]) if total > 240 else None
+        for tracks in ([first, second] if second and second != first else [first], [first]):
+            try:
+                level = "loudnorm=I=-18:TP=-2,aresample=44100,aformat=channel_layouts=stereo"
+                if len(tracks) == 2:                             # the second track rises while the first one fades
+                    sh("ffmpeg", "-y", "-stream_loop", "-1", "-t", f"{change + 3:.2f}", "-i", str(first), "-stream_loop", "-1", "-t", f"{total - change + 3:.2f}", "-i", str(second),
+                       "-filter_complex", f"[0:a]{level}[a];[1:a]{level}[b];[a][b]acrossfade=d=5:c1=tri:c2=tri[o]", "-map", "[o]", str(out / "music.wav"))
+                else: sh("ffmpeg", "-y", "-i", str(first), "-vn", "-af", level, str(out / "music.wav"))
+                USED[:] = [p.name for p in tracks]
+                print("MUSIC:", " then ".join(map(str, tracks)), f"(changes at {change:.0f} s)" if len(tracks) == 2 else ""); return out / "music.wav"
+            except Exception as e: print("music file skipped:", tracks[-1], type(e).__name__)
     print("MUSIC: computer-made (add files to the music folder to use real music)")
     return sfx.music(out / "music.wav", style)
 
 
-def mix(scenes, total, out_dir, style, voice="voice.wav", music_level=0.24, mood=""):
+def mix(scenes, total, out_dir, style, voice="voice.wav", music_level=0.24, mood="", mood_end="", avoid=()):
     out = Path(out_dir)
-    music = music_bed(out, style, mood)
+    music = music_bed(out, style, mood, mood_end, total, turn(scenes, total), avoid)
     ev = events(scenes)
     names = sorted({n for _, n, _ in ev})
     for n in names: sfx.effect(n, out / f"fx_{n}.wav")
