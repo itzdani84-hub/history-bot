@@ -13,6 +13,8 @@ VOICE = LANGS[CHANNEL]["voice"]
 RENDER_MINUTES = 9
 STYLE = 0  # music bed number
 BRAND_THEME = 0  # one fixed look for the channel: colours, fonts, layout and art style
+ASK = {k: f"one short question to the viewer about this part, {v}, under 75 characters, ending with a question mark. A choice between two sides that anyone can answer from the heart in a few words, about what people did or what the viewer would do. Each part has a different one. "
+          "Respectful to victims, no guessing about guilt of real living people, no yes-or-no question, and never the words comment, like, share or tag" for k, v in {"hi": "in simple Roman Urdu/Hindi (Latin letters)", "en": "in simple English"}.items()}
 PLAYLISTS = ["Survival Stories", "Disasters", "Unsolved Mysteries", "Escapes and Heists", "Expeditions", "Wars and Spies", "History"]
 LEGEND_NOTE = {"en": "A legend-style tale. Nothing in it is confirmed, and parts are imagined for storytelling.",
                "hi": "Lok-kahani andaaz ki daastaan. Is ki koi tasdeeq nahi, aur kuch hissay kahani ke liye tasawwur kiye gaye hain."}
@@ -402,7 +404,8 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "mood": "music for the first half, one of: dark, epic, sad, mystery", "mood_end": "music for the second half, where the story turns: a different one of the same four", "playlist": "one of: {', '.join(PLAYLISTS)}",
 "thumb_text": "2-3 BIG curiosity words in Latin letters", "thumb_sub": "1-3 word label",
 "thumb_prompts": ["two English picture descriptions for the thumbnail, completely different: first = extreme close-up of ONE person's face with strong emotion, the story's main danger clearly visible behind them (never a microphone, radio or other side object as the main subject), second = a huge dramatic wide scene of the biggest event of the story as it happens (eruption, flood, collapse, battle) with one tiny human figure. Photorealistic, high contrast, empty space on one side, no text, no gore. If it shows the central person, start with HERO:"],
-"shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars"}}, "3 different parts in total"],
+"shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars", "question": "{ASK[CHANNEL]}"}}, "3 different parts in total"],
+"about": "what this story is in 3 to 7 plain English words that everyone knows, such as: volcano disaster in ancient Greece",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
 "pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches. Only what is really in the air at that place and moment: never snow outside a snowy place, most scenes have none",
 "light": "the light of this scene as it really was, one of: sunny, golden (sunrise or sunset), cold (snow, ice), night, storm (rain, grey sky), fire, indoor, plain", "camera": "how the camera feels here, one of: push (tension, a face), pull (revealing how big or how lonely it is), drift (landscapes, journeys), rise (towers, ships, mountains), still (grief, silence, a hard fact), shake (only in the middle of a disaster or chase)", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
@@ -565,6 +568,17 @@ def short_thumbnail(yt, vid, path):
         print("short thumbnail uploaded:", vid)
     except Exception as e: print("short thumbnail failed (is the channel phone-verified?):", str(e)[:200])
 
+def topic_line(script):
+    """One plain line that tells Facebook and Instagram what the reel is about."""
+    about = " ".join(str(script.get("about") or script.get("wiki") or "").split()).strip(" .")
+    if not about or len(about) > 90: return ""
+    return ("History legend: " if script.get("mode") == "legend" else "History documentary: ") + about
+
+def topic_tags(script):
+    """Three names of this story and one broad topic."""
+    mine = [t for t in script.get("hashtags", []) if t.lower() != "#historydocumentary"][:3]
+    return " ".join(mine + ["#HistoryDocumentary"])
+
 def upload_shorts(yt, made, long_id, script):
     ids = []
     for n, (m, later) in enumerate(zip(made, (2, 7, 24))):
@@ -677,7 +691,7 @@ if __name__ == "__main__":
         USED.write_text(json.dumps(used[-3000:]))
     else:
         save_history(hist)
-    if count: made = shorts.make(script, theme, count)
+    if count: made = shorts.make(script, theme, count, CHANNEL)
     if up:
         yt = youtube()
         short_ids = upload_shorts(yt, made, vid, script)
@@ -686,8 +700,7 @@ if __name__ == "__main__":
         done = {"Subtitles": extras.add_captions(yt, vid, sc, CHANNEL)}
         if script.get("playlist"): done[f"Playlist \"{script['playlist']}\""] = extras.add_to_playlist(yt, vid, script["playlist"])
         import social
-    tags = " ".join(script.get("hashtags", [])[:4])
-    for m in made: m["caption"] = "\n\n".join(x for x in (m["title"], m["hook"], LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "", tags) if x)
+    for m in made: m["caption"] = "\n\n".join(x for x in (m.get("question"), m["title"], m["hook"], topic_line(script), LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "", topic_tags(script)) if x)
     if up:
         shared = [f"{k}: {'OK' if ok else 'FAILED (the YouTube permission may be missing: SETUP_NEW.md, step 3)'}" for k, ok in done.items()]
         lines, full_video = social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,

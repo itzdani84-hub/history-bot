@@ -1,5 +1,5 @@
 """2-3 vertical Shorts cut from the long video's scenes."""
-import base64, subprocess
+import base64, re, subprocess
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 import render, thumbs
@@ -29,6 +29,28 @@ def windows(scenes, wanted, count=3):
         i = int(len(scenes) * frac)
         add(i, i + 2, scenes[i].get("heading", ""), scenes[i].get("heading", ""))
     return out
+
+
+SAY = {"hi": "Apna jawab comments mein likhein", "en": "Tell us in the comments"}
+BAIT = re.compile(r"\b(comment|like|share|tag|follow|subscribe|type|vote|yes|no|haan|nahi|naheen)\b", re.I)    # Facebook hides posts that beg like this
+
+
+def question(script, title):
+    """The question of the Short with this title, or "" when it is missing, too long or begs for reactions."""
+    for w in script.get("shorts") or []:
+        if isinstance(w, dict) and title and str(w.get("title") or "")[:80] == title:
+            q = " ".join(str(w.get("question") or "").split())
+            if q.endswith("?") and 12 <= len(q) <= 90 and not BAIT.search(q): return q
+            if q: print("short question not used:", q[:120])
+    return ""
+
+
+def peak(scenes, a, b):
+    """The strongest moment inside the Short: a scene with a big sound or fast cuts, else a little after the middle. Never near the question."""
+    first, last = a + .3 * (b - a), b - 8.5
+    marks = [(bool(s.get("sfx") in ("impact", "thunder")) * 2 + (s.get("pace") == "fast"), s["start"] + .6) for s in scenes if first <= s["start"] <= last]
+    best = max(marks, key=lambda m: m[0]) if marks else (0, 0)
+    return best[1] if best[0] else max(a + 1, min(a + .55 * (b - a), last))
 
 
 def picture(scenes):
@@ -61,13 +83,15 @@ def cover(script, a, b, hook, title, path):
         return None
 
 
-def make(script, theme, count=3):
+def make(script, theme, count=3, channel="en"):
     """Returns [{path, hook, title, thumb}]. A failed Short never stops the video."""
     made = []
     for n, (a, b, hook, title) in enumerate(windows(script["scenes"], script.get("shorts"), count)):
         path = render.OUT / f"short{n + 1}.mp4"
+        ask = question(script, title)
         try:
-            render.film(script["scenes"], theme, a, b, path, size=(1080, 1920), short={"hook": hook or script["title"][:40], "end": b})
-            made.append({"path": path, "hook": hook, "title": title or script["title"], "thumb": cover(script, a, b, hook, title, path)})
+            render.film(script["scenes"], theme, a, b, path, size=(1080, 1920),
+                        short={"hook": hook or script["title"][:40], "end": b, "ask": ask, "say": SAY[channel], "like": peak(script["scenes"], a, b) if b - a > 16 else 0})
+            made.append({"path": path, "hook": hook, "title": title or script["title"], "question": ask, "thumb": cover(script, a, b, hook, title, path)})
         except Exception as e: print("short skipped:", repr(e)[:200])
     return made
