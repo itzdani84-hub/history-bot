@@ -16,7 +16,47 @@ Research and report in plain text, compactly:
 No fluff."""
 
 
-def write_prompt(topic, research, outline, channel, lang):
+def searches_text(found):
+    """The real searches for the writer. Empty when none were read."""
+    if not found or not (found.get("youtube") or found.get("google")): return ""
+    return f"""
+REAL SEARCHES people type today, most common first. These matter most:
+YouTube: {found.get("youtube", [])[:25]}
+Google: {found.get("google", [])[:20]}
+Searches that already brought viewers to this channel: {found.get("ours") or "not known yet"}
+Words people use today for this kind of video (only a hint for wording): {found.get("day", [])[:40]}
+Leave out any search that is about something else than this story."""
+
+
+def numbers(text):
+    """Every number, also when written with Hindi digits: 2,071 and २०७१ are both 2071."""
+    return {str(int(n)) for n in re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text or ""))}
+
+
+def true_numbers(text, facts):
+    """False when the text has a number of two or more digits that the video never says. Without facts nothing can be checked."""
+    return not facts or all(len(n) < 2 or n in facts for n in numbers(text))
+
+
+def best_option(options, found, facts=()):
+    """The strongest title and thumbnail pair: the writer's own score, plus points that can be checked."""
+    names = [set(re.findall(r"\w+", x.lower())) for x in ((found or {}).get("youtube", []) + (found or {}).get("google", []))[:12]]
+    def points(o):
+        title, thumb = str(o.get("title") or ""), str(o.get("thumb_text") or "")
+        if not 10 <= len(title) <= 80 or BAD.search(title) or not true_numbers(title + " " + thumb, facts): return -99
+        try: p = min(10, max(0, float(o.get("score") or 0)))
+        except (TypeError, ValueError): p = 0
+        front, t = set(re.findall(r"\w+", title[:45].lower())), set(re.findall(r"\w+", thumb.lower()))
+        p += 3 * any(n and n <= front for n in names)                                     # a real search stands at the front
+        p += 1 if len(title) <= 65 else -2                                                # longer titles are cut off on phones
+        p += 1 if 1 <= len(thumb.split()) <= 3 and len(thumb) <= 20 else -3               # must be readable on a small phone
+        p -= 2 * (len(t & set(re.findall(r"\w+", title.lower()))) > 1)                    # the picture should add something new
+        return p
+    good = [o for o in options or [] if isinstance(o, dict)]
+    return max(good, key=points) if good and max(map(points, good)) > -99 else None
+
+
+def write_prompt(topic, research, outline, channel, lang, found=None):
     hi = lang == "hi"
     lang_rules = ("The audience is Hindi/Urdu speaking (Pakistan and India). Title in Roman Hinglish with the main English keyword kept, e.g. 'Batavia Shipwreck: Samundar Ka Sabse Khaufnaak Raaz'. "
                   "Description in simple Roman Hinglish. Tags: mix of English keywords, Hinglish phrases and 3 Hindi (Devanagari) phrases." if hi else
@@ -24,7 +64,7 @@ def write_prompt(topic, research, outline, channel, lang):
     return f"""You are a YouTube SEO expert. Write the publishing text for a documentary video about "{topic}".
 {lang_rules}
 RESEARCH (use it, do not copy blindly):
-{research or '(no research available: rely on your own knowledge of what ranks)'}
+{research or '(no research available: rely on your own knowledge of what ranks)'}{searches_text(found)}
 VIDEO OUTLINE:
 {outline}
 Rules:
@@ -33,7 +73,9 @@ Rules:
 - tags: 18-25 tags, mix of broad ("true story", "documentary"), specific (names, places, years) and long-tail searched phrases. Each tag under 30 characters. Total under 450 characters.
 - hashtags: exactly 5, the first 3 are the most important (YouTube shows them above the title). Format "#Word", no spaces.
 - thumb_text: 2-3 BIG words that create curiosity (examples: "BURIED ALIVE", "13 YEARS ALONE", "NOBODY SURVIVED"). Latin letters.
-Return JSON: {{"title": "...", "description": "...", "tags": ["..."], "hashtags": ["#..."], "thumb_text": "..."}}"""
+- Every fact, name and number must come from the outline; never change or round one. Sentences read naturally, like a good writer wrote them: a searched phrase that does not fit is left out, and no phrase is used more than twice.
+- options: write 5 clearly different title + thumb_text pairs. Every title follows the title rules and has the most searched name of the story at its front, spelled the way people type it. Use different angles: the question, the number, the moment of danger, the unanswered part, the human being. thumb_text never repeats the title: it adds the feeling or the shock, is readable on a small phone, and is TRUE for this story. Score each pair 1-10 for how many people would click AND not feel cheated.
+Return JSON: {{"options": [{{"title": "...", "thumb_text": "...", "score": 1}}], "title": "...", "description": "...", "tags": ["..."], "hashtags": ["#..."], "thumb_text": "..."}}"""
 
 
 def clean_text(s):
@@ -64,7 +106,7 @@ def finalize(seo, fallback):
     return {"title": title, "description": desc, "tags": tags, "hashtags": hs[:5], "thumb_text": thumb or title.upper()[:20]}
 
 
-def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend=False):
+def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend=False, found=None, facts=()):
     """gemini(prompt)->json, gemini_search(prompt)->text. Returns a dict, never raises."""
     research = ""
     try:
@@ -75,8 +117,16 @@ def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend
         print("SEO research skipped:", repr(e)[:120])
     try:
         extra = ("\nIMPORTANT: this story is FICTION, a legend. Never call it true, real or a documentary. Put the word Legend or Kahani in the title and no 'true story' tags." if legend else "")
-        out = gemini(write_prompt(topic, research, outline, channel, lang) + extra)
+        out = gemini(write_prompt(topic, research, outline, channel, lang, found) + extra)
         if isinstance(out, list) and out: out = out[0]
+        best = None if legend else best_option(out.get("options"), found, facts)
+        if best:
+            print("TITLE OPTIONS:", " | ".join(f"{o.get('title')} [{o.get('thumb_text')}] {o.get('score')}" for o in out["options"] if isinstance(o, dict)))
+            out["title"], out["thumb_text"] = best["title"], best["thumb_text"]
+        if not true_numbers(str(out.get("title")), facts): print("title had a wrong number:", out.get("title")); out["title"] = fallback["title"]
+        if not true_numbers(str(out.get("thumb_text")), facts): out["thumb_text"] = fallback.get("thumb_text")
+        if out.get("description"):                               # only the sentence with the wrong number is taken out
+            out["description"] = "\n".join(" ".join(x for x in re.split(r"(?<=[.!?])\s+", l) if true_numbers(x, facts)) for l in str(out["description"]).split("\n"))
         return finalize(out, fallback)
     except Exception as e:
         print("SEO writer skipped:", repr(e)[:120])

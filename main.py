@@ -224,6 +224,33 @@ def _backup_text(prompt):
             print("backup", model, type(e).__name__)
     raise RuntimeError("no backup brain available")
 
+def _loads(txt):
+    try: return json.loads(txt)
+    except Exception:
+        m = re.search(r"\{.*\}|\[.*\]", txt, re.S)
+        if m: return json.loads(m.group(0))
+        raise
+
+def seo_brain(outline="", short=""):
+    """The AI for the SEO work only: Groq first, because it is quick and not crowded, then Gemini. Groq's free plan takes about 8,000
+    tokens a minute, so it gets a shorter outline, a small answer limit, and one wait of a minute when it asks for it."""
+    def ask(prompt):
+        small = prompt.replace(outline, short) if outline else prompt
+        for model in (("openai/gpt-oss-120b", "openai/gpt-oss-120b", "openai/gpt-oss-20b") if os.getenv("GROQ_API_KEY") else ()):
+            try:
+                r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}, timeout=90,
+                                  json={"model": model, "messages": [{"role": "user", "content": small}], "response_format": {"type": "json_object"}, "temperature": 0.7,
+                                        "reasoning_effort": "low", "max_completion_tokens": 3000})
+                if r.ok:
+                    out = _loads(r.json()["choices"][0]["message"]["content"])
+                    if isinstance(out, dict) and out: print("SEO brain: Groq", model); return out
+                print("SEO brain:", model, r.status_code, r.text[:200])
+                if r.status_code == 429: time.sleep(62)
+                elif r.status_code in (401, 403): break
+            except Exception as e: print("SEO brain:", model, type(e).__name__)
+        print("SEO brain: Gemini"); return gemini(prompt)
+    return ask
+
 def gemini(prompt, images=None):
     """JSON answer. `images` = optional list of jpeg bytes shown to the model (vision)."""
     parts = [{"text": prompt}] + [{"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(i).decode()}} for i in (images or [])]
@@ -232,11 +259,7 @@ def gemini(prompt, images=None):
     except RuntimeError:
         if images: raise                 # picture checks cannot use the text-only backups
         txt = _backup_text(prompt)
-    try: return json.loads(txt)
-    except Exception:
-        m = re.search(r"\{.*\}|\[.*\]", txt, re.S)
-        if m: return json.loads(m.group(0))
-        raise
+    return _loads(txt)
 
 def gemini_search(prompt):
     """Plain-text answer grounded in live Google Search (cannot be combined with JSON mode)."""
@@ -394,12 +417,22 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
     outline = "\n".join(f"- {x.get('heading', '')}: {x.get('say', '')[:90]}" for x in s["scenes"][:70])
     clean_desc = seo.clean_text(s.get("description", ""))
     fb = {"title": s.get("title", wiki), "description": clean_desc, "tags": s.get("tags", []), "thumb_text": s.get("thumb_text", "")}
-    meta = seo.build(gemini, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend)
+    try: import keywords; found = None if legend else keywords.gather(CHANNEL, wiki)
+    except Exception as e: found = None; print("search words skipped:", repr(e)[:120])
+    brain = seo_brain(outline, "\n".join(f"- {str(x.get('heading') or '')[:40]}: {x.get('say', '')[:60]}" for x in s["scenes"][:70:2]))
+    meta = seo.build(brain, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend, found=found,
+                     facts=set().union(*(seo.numbers(str(x.get("say", "")) + " " + str(x.get("stat") or "")) for x in s["scenes"]), seo.numbers(wiki), seo.numbers("" if legend else str(source))))
     s["title"], s["tags"], s["hashtags"], s["seo_desc"] = meta["title"], meta["tags"], meta["hashtags"], meta["description"] or clean_desc
     if legend and not re.search(r"legend|kahani", s["title"], re.I): s["title"] = s["title"][:68] + " | Legend"
     s["thumb_text"] = meta.get("thumb_text") or s.get("thumb_text") or s["title"][:18]
     print("TITLE:", s["title"]); print("HASHTAGS:", " ".join(s["hashtags"])); print("TAGS:", ", ".join(s["tags"]))
-    s["description"] = s["seo_desc"]
+    s["description"], s["more_tags"] = s["seo_desc"], []
+    if found:                                                    # more keywords on top; the ones above stay as they are
+        try:
+            s["more_tags"], s["more_short_tags"], line = keywords.extra(brain, CHANNEL, wiki, s["title"], s["tags"], found)
+            used = sum(x in s["description"].lower() for x in dict.fromkeys(found.get("youtube", []) + found.get("google", [])))
+            if line and used < 2: s["description"] += "\n\n" + line
+        except Exception as e: print("extra keywords skipped:", repr(e)[:120])
     return s
 
 def chunks(scenes):
@@ -530,7 +563,7 @@ def upload_shorts(yt, made, long_id, script):
             if script["mode"] == "legend" and not re.search(r"legend|kahani", title, re.I): title += " (Legend)"
             desc = "\n\n".join(x for x in (m["hook"], f"Full story: https://youtu.be/{long_id}", LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "",
                                             "#Shorts " + " ".join(script.get("hashtags", [])[:2])) if x)
-            body = {"snippet": {"title": title, "description": desc, "tags": script["tags"][:15], "categoryId": "27"},
+            body = {"snippet": {"title": title, "description": desc, "tags": script["tags"][:15] + script.get("more_short_tags", []), "categoryId": "27"},
                     "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
             ids.append(send_video(yt, m["path"], body, later)); print("short uploaded:", ids[-1])
             m["id"] = ids[-1]
@@ -539,7 +572,7 @@ def upload_shorts(yt, made, long_id, script):
     return ids
 
 def upload(s):
-    body = {"snippet": {"title": s["title"][:100], "description": s["description"][:4900].replace("<", "").replace(">", ""), "tags": s["tags"][:30], "categoryId": "27",
+    body = {"snippet": {"title": s["title"][:100], "description": s["description"][:4900].replace("<", "").replace(">", ""), "tags": s["tags"][:30] + s.get("more_tags", []), "categoryId": "27",
                         "defaultLanguage": "hi" if CHANNEL == "hi" else "en", "defaultAudioLanguage": "hi" if CHANNEL == "hi" else "en"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
     yt = youtube()
@@ -564,6 +597,9 @@ def learn_from_results(hist):
     try:
         curves = learn.retention(youtube("youtubeAnalytics", "v2"), hist)
         learn.reasons(gemini, hist, curves)
+        import keywords
+        keywords.found_us(youtube("youtubeAnalytics", "v2"), CHANNEL)
+        keywords.daily(CHANNEL)                                   # fresh searches every day
         def token():
             from google.auth.transport.requests import Request
             from google.oauth2.credentials import Credentials
