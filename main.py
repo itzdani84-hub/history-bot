@@ -731,9 +731,9 @@ def upload_shorts(yt, made, long_id, script):
     ids = []
     for n, (m, later) in enumerate(zip(made, (2, 7, 24))):
         try:
-            title = m["title"][:80].replace("<", "").replace(">", "")
-            if script["mode"] == "legend" and not re.search(r"legend|kahani", title, re.I): title += " (Legend)"
-            desc = "\n\n".join(x for x in (m["hook"], f"Full story: https://youtu.be/{long_id}", LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "",
+            title = m["title"][:100].replace("<", "").replace(">", "")
+            if script["mode"] == "legend" and not re.search(r"legend|kahani", title, re.I): title = title[:90] + " (Legend)"
+            desc = "\n\n".join(x for x in (m["hook"], (f"{script['name']} ki sacchi kahani ka ek hissa." if CHANNEL == "hi" else f"Part of the true story of {script['name']}.") if script.get("name") else "", f"Full story: https://youtu.be/{long_id}", LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "",
                                             "#Shorts " + " ".join(script.get("hashtags", [])[:2])) if x)
             body = {"snippet": {"title": title, "description": desc, "tags": script["tags"][:15] + script.get("more_short_tags", []), "categoryId": "27"},
                     "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
@@ -840,6 +840,9 @@ if __name__ == "__main__":
     else:
         save_history(hist)
     if count: made = shorts.make(script, theme, count, CHANNEL)
+    script["name"] = "" if script["mode"] == "legend" else seo.story_name(script["title"], script.get("wiki"))
+    for m in made: m["title"] = seo.named(m["title"], script["name"])
+    if made: print("SHORT TITLES:", " || ".join(m["title"] for m in made))
     if up:
         yt = youtube()
         short_ids = upload_shorts(yt, made, vid, script)
@@ -854,6 +857,8 @@ if __name__ == "__main__":
         lines, full_video = social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
                               [publish_time(h) for h in (2, 7, 24)], publish_time(), vid)
         shared += lines
+        if script.get("playlist") and any(x == "Facebook video: OK" for x in lines):
+            shared.append(f"👉 By hand, because Facebook does not let bots do it: add this video to your Facebook playlist \"{script['playlist']}\"")
         shared += social.share_pictures(CHANNEL, gemini, script, full_video, publish_time(social.PICTURES_LATER),
                                         LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "")
     msg = (f"✅ reel-bot ({CHANNEL}) {'UPLOADED' if vid else 'preview made (not uploaded)'}\n\n{script['title']}\n"

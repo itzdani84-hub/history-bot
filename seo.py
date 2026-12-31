@@ -249,6 +249,27 @@ def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend
         return finalize({}, fallback)
 
 
+COMMON = set("""disaster incident flight ship shipwreck escape collapse attack invasion death murder robbery crash accident explosion expedition lost raid eruption mystery story
+case fire war battle siege massacre island the and of true king queen emperor walkway bridge space shuttle air force airlines airways bank great city street history legend""".split())
+
+
+def story_name(title, wiki):
+    """What people type to find this story: the front of the long video's title, without the year. "Hyatt Regency Walkway Collapse"."""
+    head = re.split(r"\s*[:|–—]\s*", str(title or ""))[0].strip() if re.search(r"[:|–—]", str(title or "")) else ""
+    plain = re.sub(r"\s*\(.*?\)", "", str(wiki or "")).strip()
+    known = {w for w in re.findall(r"\w+", plain.lower()) if len(w) > 2}
+    name = head if 4 <= len(head) <= 45 and known & set(re.findall(r"\w+", head.lower())) else plain
+    return re.sub(r"\s+(?:in\s+)?(?:1\d{3}|20\d\d)$", "", name).strip()
+
+
+def named(title, name, limit=95):
+    """A Short's title with the story's name in it, so that a search can find it. Nothing changes when the name is already there."""
+    title = str(title or "").strip()
+    keys = {w for w in re.findall(r"\w+", name.lower()) if (len(w) > 3 and w not in COMMON and not w.isdigit()) or (w.isdigit() and len(w) == 3)}
+    if not name or not title or keys & set(re.findall(r"\w+", title.lower())) or len(title) + len(name) + 3 > limit: return title
+    return f"{title} | {name}"
+
+
 def final_description(seo, question, chapters_text):
     """hook + body + comment question + chapters + hashtags (hashtags last, three of them show above the title)."""
     parts = [seo["description"]]
