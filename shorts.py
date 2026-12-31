@@ -84,7 +84,7 @@ def cover(script, a, b, hook, title, path):
 
 
 def aloud(scenes, a, b, voices):
-    """(scenes, new end, sound file) for a Short whose question is also spoken: its last picture stays while the narrator speaks. (scenes, b, None) when it does not fit."""
+    """(scenes, new end, sound file) for a Short whose question (and where the full story is) is also spoken: its last picture stays while the narrator speaks. (scenes, b, None) when it does not fit."""
     if not voices: return scenes, b, None
     try:
         import asks
@@ -107,7 +107,7 @@ def make(script, theme, count=3, channel="en", said=None):
             like = peak(script["scenes"], a, b) if b - a > 16 else 0
             film = lambda sc, end, sound: render.film(sc, theme, a, end, path, size=(1080, 1920), sound=sound,
                         short={"hook": hook or script["title"][:40], "end": end, "ask": ask, "say": SAY[channel], "like": like, "hold": max(5.5, end - b)})
-            sc, end, sound = aloud(script["scenes"], a, b, [v for v in ((said or {}).get(title) if ask else None,) if v])
+            sc, end, sound = aloud(script["scenes"], a, b, [v for v in ((said or {}).get(title) if ask else None, (said or {}).get("full")) if v])
             try: film(sc, end, sound)
             except Exception as e:
                 if not sound: raise

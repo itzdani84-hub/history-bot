@@ -1,4 +1,4 @@
-"""The spoken question at the end of each Short, in the narrator's own voice.
+"""The spoken question at the end of each Short, and where the full story is, in the narrator's own voice.
 The questions are said at the very end of the LAST voice recording of the long video, after its last sentence, so no extra voice request is needed.
 They are then cut off: the long video never has them. When a cut is not certain, the questions are thrown away and that recording is made again without them,
 so the long video is always clean and the Shorts look as they did before (question on screen only)."""
@@ -10,7 +10,12 @@ import shorts
 
 PAUSE = " <long pause> "
 MAX_TOTAL = 59.0                       # an Instagram Story may last 60 seconds
-LEAD, TAIL = 0.35, 0.9                 # quiet before and after the question
+LEAD, TAIL = 0.2, 0.5                  # quiet before each line and at the end
+TRIM = "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.05"
+LONGEST = 6.0                          # both lines together, pauses included; a slow reading is made up to 12 % quicker
+WORDS = 10                             # a question with more words is made shorter
+FULL = "full"                          # the name of the line about the full story, said once and used in every Short
+WHERE = {"en": "Full story in the description.", "hi": "पूरी कहानी डिस्क्रिप्शन में।"}
 DEVANAGARI = re.compile(r"[\u0900-\u097f]")
 
 
@@ -19,13 +24,13 @@ def ready(script, channel, brain, count=3):
     Good English questions stay word for word. If it fails, nothing changes."""
     wanted = [w for w in (script.get("shorts") or [])[:count] if isinstance(w, dict) and str(w.get("question") or "").strip()]
     good = lambda w, q: bool(shorts.question({"shorts": [{**w, "question": q}]}, str(w.get("title") or "")[:80]))
-    if not wanted or (channel != "hi" and all(good(w, w["question"]) for w in wanted)): return
+    if not wanted or (channel != "hi" and all(good(w, w["question"]) and len(w["question"].split()) <= WORDS for w in wanted)): return
     try:
         roman = channel == "hi"
         a = brain(f"""These questions are asked at the end of short history videos.
-For each one write "short": the same question in at most 13 words and 85 characters, in {"the same simple Roman Urdu/Hindi (Latin letters)" if roman else "simple spoken English"}. First the situation in a few words, then TWO short choices for the viewer joined by the word '{"ya" if roman else "or"}'. It must contain the word '{"aap" if roman else "you"}' and end with a question mark.
-{"Like: Toofan aa raha ho, aap jahaz par rukte ya kashti mein utar jaate?" if roman else "Like: A storm is coming: would you stay on the ship, or take the small boat?"}
-Keep the meaning and add no new facts. If a question already has at most 13 words, copy it exactly. Never use the words comment, like, share, yes or no.
+For each one write "short": the same question in at most {WORDS} words and 60 characters, quick to say in 3 seconds, in {"the same simple Roman Urdu/Hindi (Latin letters)" if roman else "simple spoken English"}. First the situation in a few words, then TWO short choices for the viewer joined by the word '{"ya" if roman else "or"}'. It must contain the word '{"aap" if roman else "you"}' and end with a question mark. It must sound natural when a person says it aloud: whole, correct words, never like a headline.
+{"Like: Toofan mein aap jahaz par rukte ya kashti lete?" if roman else "Like: Storm coming: would you stay aboard, or take the boat?"}
+Keep the meaning and add no new facts. If a question already has at most {WORDS} words, copy it exactly. Never use the words comment, like, share, yes or no.
 {'Also write "say": exactly the words of "short", in Devanagari letters, for the voice.' if roman else ''}
 Return JSON: {{"questions": [{{"n": number, "short": "..."{', "say": "..."' if roman else ''}}}]}}
 
@@ -35,7 +40,7 @@ Return JSON: {{"questions": [{{"n": number, "short": "..."{', "say": "..."' if r
             if not 0 <= n < len(wanted): continue
             w, short = wanted[n], " ".join(str(x.get("short") or "").split())
             if roman and good(w, short): w["question"], w["question_say"] = short, str(x.get("say") or "")      # the card and the voice say the same words
-            elif not good(w, w["question"]) and good(w, short): print("question made shorter:", w["question"], "->", short); w["question"] = short
+            elif (not good(w, w["question"]) or len(w["question"].split()) > WORDS) and good(w, short) and len(short) < len(w["question"]): print("question made shorter:", w["question"], "->", short); w["question"] = short
     except Exception as e: print("questions stay as they are:", repr(e)[:150])
 
 
@@ -55,7 +60,7 @@ def spoken(script, channel, count=3):
                 print("spoken question not used:", say[:80]); continue
         if re.search(r"[<>\[\]{}*_#]", say): continue
         out.append((title, say))
-    return out
+    return out + ([(FULL, WHERE[channel])] if count else [])
 
 
 # speech recognition often writes the Hindi voice in Urdu letters, so both alphabets are compared by their consonant sounds
@@ -116,7 +121,8 @@ def split(path, last_line, asks, channel, words=None):
         a, b = max(cuts[k][1] - .08, 0), min(ends[k] + .12, length)
         if not 1.2 <= b - a <= 12: return None
         f = path.with_name(f"ask{k}.wav")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(path), "-af", f"afade=t=in:d=0.03,afade=t=out:st={b - a - .06:.3f}:d=0.06", "-ar", "44100", "-ac", "2", str(f)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(path), "-af", TRIM + ",afade=t=in:d=0.02,areverse," + TRIM + ",afade=t=in:d=0.05,areverse", "-ar", "44100", "-ac", "2", str(f)], check=True)
+        if seconds(f) < 1: return None
         files[title] = f
     clean = path.with_name(path.stem + "_clean.wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-t", f"{cuts[0][0] + .25:.3f}", str(clean)], check=True)
@@ -142,7 +148,7 @@ def seconds(path): return float(subprocess.run(["ffprobe", "-v", "error", "-show
 
 
 def fitting(start, end, voices):
-    """The recordings that fit into this Short, in order."""
+    """The recordings that fit into this Short, most important first: the question, then where the full story is."""
     keep, total = [], end - start + TAIL
     for v in voices:
         total += LEAD + seconds(v)
@@ -156,8 +162,10 @@ def sound(out, start, end, voices):
     out = Path(out)
     ask = out / (Path(voices[0]).stem + f"_{start:.0f}_say.wav")
     n = len(voices)
+    speech = sum(seconds(v) for v in voices)
+    quick = min(max(speech / (LONGEST - TAIL - n * LEAD), 1), 1.12)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *[x for v in voices for x in ("-i", str(v))], "-filter_complex",
-                    "".join(f"[{i}:a]adelay={int(LEAD * 1000) if i else 0}:all=1[a{i}];" for i in range(n)) + "".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[o]", "-map", "[o]", str(ask)], check=True)
+                    "".join(f"[{i}:a]adelay={int(LEAD * 1000) if i else 0}:all=1[a{i}];" for i in range(n)) + "".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1,atempo={quick:.3f}[o]", "-map", "[o]", str(ask)], check=True)
     more = LEAD + seconds(ask) + TAIL
     f = out / (ask.stem + "_mix.wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(out / "mix.wav"),
