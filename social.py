@@ -98,6 +98,12 @@ def facebook_link(token, video_id):
     return f"https://www.facebook.com/watch/?v={video_id}"
 
 
+def with_title(title, description):
+    """Facebook does not show a video's title in the post, so the text starts with it."""
+    title, description = str(title or "").strip(), str(description or "").strip()
+    return description if not title or description.lower().startswith(title.lower()) else f"{title}\n{description}"
+
+
 def share(channel, long_path, title, description, shorts, times, long_time, youtube_id):
     """shorts = [{path, hook, title, caption, id}], times = when each Short goes out. Each Facebook Short's text ends with a link to
     the full video on Facebook, or on YouTube if Facebook did not take it (links cannot be opened on Instagram).
@@ -116,7 +122,7 @@ def share(channel, long_path, title, description, shorts, times, long_time, yout
         return number
 
     if page and token:
-        posts["facebook"] = attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, description, long_time, Path(long_path).with_name("thumb.jpg")))
+        posts["facebook"] = attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, with_title(title, description), long_time, Path(long_path).with_name("thumb.jpg")))
         if posts["facebook"]: link = facebook_link(token, posts["facebook"])
         full = f"\n\n{WORDS[channel][0]}\n{link}"
         for n, (m, at) in enumerate(zip(shorts, times), 1):
