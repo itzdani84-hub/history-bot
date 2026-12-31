@@ -130,12 +130,70 @@ def place_of(s):
     p = re.sub(r"\s+", " ", str(s.get("place") or "")).strip().rstrip(".")[:140]
     return f" The whole background is this place: {p}." if p else ""
 
+STAGES = ((3, "baby"), (10, "small child"), (15, "young teenager with a smooth child's face, no beard, thin arms"), (20, "teenager with a smooth young face, no beard"), (40, "young adult"), (60, "middle-aged adult"), (200, "very old person with grey hair and wrinkles"))
+def stage_of(age): return next(n for n, (top, _) in enumerate(STAGES) if age < top)
+
+def age_of(value):
+    m = re.search(r"\d+", str(value if value is not None else ""))
+    return int(m.group()) if m and int(m.group()) < 115 else None
+
+def hero_look(script, age):
+    """How the main person looks at this age. One description for a whole life would put a grown man into his own childhood."""
+    bare = lambda t: re.sub(r"^\s*HERO\s*:\s*", "", str(t or "")).strip().rstrip(".")
+    hero = bare(script.get("hero"))
+    if age is None: return hero
+    looks = [(age_of(x.get("age")), bare(x.get("look"))) for x in script.get("hero_ages") or [] if isinstance(x, dict)]
+    near = [(abs(a - age), look) for a, look in looks if a is not None and look and stage_of(a) == stage_of(age)]
+    if near: look = min(near)[1]
+    else:                                        # not described by the script: the same person without the words that belong to another age
+        look = re.sub(r"\b(?:\d+[- ]years?[- ]old|(?:(?:short|long|full|thick|trimmed|light|neat) )*beard(?:ed)?|(?:leather|iron|bronze|metal|full) armou?r|in (?:his|her) (?:early |mid |late )?\w+ies|aged? \d+|muscular|athletic|beard(?:ed)?|stubble|moustache|wrinkle[sd]?|gr[ae]y|elderly|old|young|teenage|teenager|middle-aged|adult|armou?r|breastplate)\b", "", hero, flags=re.I)
+    look = re.sub(r"\b\d+[- ]years?[- ]old\b", "", look, flags=re.I)
+    if age < 18: look = re.sub(r"\bman\b", "boy", re.sub(r"\bwoman\b", "girl", look))
+    look = re.sub(r"\s+", " ", re.sub(r"\s*,(?:\s*,)+", ",", look)).strip(" ,")
+    return f"{look}, exactly {age} years old, a {STAGES[stage_of(age)][1]}"
+
+def aged(prompt, age):
+    """A prompt sometimes repeats an age; it must not fight the age of the scene."""
+    if age is None: return prompt
+    prompt = re.sub(r"\b\d+[- ]year[- ]old\b", f"{age}-year-old", prompt)
+    return re.sub(rf"\b{age}-year-old((?: \w+)?) (man|woman)\b", lambda m: f"{age}-year-old{m[1]} {'boy' if m[2] == 'man' else 'girl'}", prompt) if age < 18 else prompt
+
 def period(setting, scenes=()):
     """What every picture of the story shares: country, year and clothes. One building or one time of day in it would end up behind every
     picture, so those parts are left out when the scenes bring their own place."""
     parts = [x.strip() for x in str(setting or "").strip().rstrip(".").split(",") if x.strip()]
     if sum(bool(s.get("place")) for s in scenes) * 2 > len(scenes): parts = [x for x in parts if not SITE.search(x)]
     return (f" Country, period and clothing: {', '.join(parts)}." if parts else "") + " Every object, vehicle, tool, building and piece of clothing is historically accurate for that year."
+
+def check_pictures(s):
+    """Before anything is drawn, a second look at every picture description next to the words spoken over it. Only wrong ones are written again.
+    A free text question; if it fails, the pictures stay as they are."""
+    rows = [f"{n}. [{'age of the central person: ' + str(x['hero_age']) + '; ' if x.get('hero_age') not in (None, '') else ''}place: {x.get('place', '')}; light: {x.get('light', '')}] SAYS: {x.get('say', '')}\n"
+            + "\n".join(f"   {n}.{k} {p}" for k, p in enumerate(x.get("images") or [], 1)) for n, x in enumerate(s["scenes"], 1)]
+    ages = "; ".join(f"at {x.get('age')}: {x.get('look')}" for x in s.get("hero_ages") or [] if isinstance(x, dict))
+    a = gemini(f"""You are the strict continuity editor of a history documentary. Below is every scene: what the narrator SAYS and the descriptions of the pictures shown at that moment.
+Story: {s.get('title', '')}. Time and country: {s.get('setting', '')}. Central person (HERO): {s.get('hero', '') or 'none'}. {ages}
+Find the pictures a careful viewer would call wrong, for example:
+- the wrong age: a grown man while his childhood is told, a young man when he is old
+- the wrong person: the central person although somebody else is meant, a man for a woman, a person alive after their death or still a stranger before they appear
+- the wrong moment: a wedding, a battle or a death that is not being told here; an outcome shown before it happens
+- the wrong place, season, weather or time of day; the wrong number of people or things
+- a feeling that does not fit, such as laughing people in a murder
+- an object, vehicle, uniform, weapon or building that did not exist yet, or a word so vague that a modern one would be drawn
+- a picture that has nothing to do with the sentence
+Leave every good picture alone. Do not change pictures for taste. For each wrong one write the full new description in English in the same style, 15 to 45 words. Keep HERO: at the start if the central person is the main subject and never write their age or looks after it; otherwise do not use HERO.
+Return JSON: {{"fix": [{{"scene": number, "picture": number, "wrong": "what is wrong in under 12 words", "prompt": "the new description"}}]}}. An empty list if all is right.
+
+{chr(10).join(rows)}""")
+    done = 0
+    for f in (a.get("fix") if isinstance(a, dict) else a) or []:
+        try:
+            n, k, p = int(f["scene"]) - 1, int(f["picture"]) - 1, " ".join(str(f["prompt"]).split())
+            pics = s["scenes"][n]["images"]
+            if n < 0 or k < 0 or not 40 <= len(p) <= 700 or p == pics[k]: continue
+            pics[k] = p; done += 1; print(f"  picture {n + 1}.{k + 1} changed: {str(f.get('wrong', ''))[:90]}")
+        except (KeyError, ValueError, IndexError, TypeError): continue
+    print("PICTURE CHECK:", done, "of", sum(len(x.get("images") or []) for x in s["scenes"]), "descriptions corrected")
 
 ORDER = "एक|दो|तीन|चार|पांच|पाँच|पाच|छह|छः|सात|आठ|नौ|दस"
 def no_stage_talk(scenes):
@@ -169,12 +227,16 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
         drawn = []
         try:
             with images.app.run():
-                flux, ref = images.Flux(), None
-                if hero and any("HERO:" in p for _, p in jobs):
-                    try: ref = flux.make.remote(f"Portrait of {hero}. Head and shoulders, plain background, {ART[theme % 6]}, no text", None, DRAW)
-                    except Exception as e: print("portrait failed, faces may differ:", type(e).__name__)
+                flux, refs = images.Flux(), {}                              # one portrait for every stage of life that is shown
+                age_at = lambda i: None if isinstance(i, tuple) and i[0] == "t" else age_of(scenes[i[1] if isinstance(i, tuple) else i].get("hero_age"))
+                stage = lambda i: None if age_at(i) is None else stage_of(age_at(i))
+                for i, p in jobs:
+                    if not hero or "HERO:" not in p or stage(i) in refs: continue
+                    try: refs[stage(i)] = flux.make.remote(f"Portrait of {hero_look(script, age_at(i))}. Head and shoulders, plain background, {ART[theme % 6]}, no text", None, DRAW)
+                    except Exception as e: refs[stage(i)] = None; print("portrait failed, faces may differ:", type(e).__name__)
+                if refs: print("PORTRAITS:", ", ".join("one age" if k is None else STAGES[k][1].split(" with")[0] for k in refs))
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
-                args = [(p.replace("HERO:", f"{hero}," if hero else "").strip(), ref if "HERO:" in p else None, DRAW[::-1] if kind(i) == "tall" else DRAW, kind(i) != "t" and not here) for i, p in jobs]
+                args = [(aged(p, age_at(i)).replace("HERO:", f"{hero_look(script, age_at(i))}," if hero else "").strip() if "HERO:" in p else p, refs.get(stage(i)) if "HERO:" in p else None, DRAW[::-1] if kind(i) == "tall" else DRAW, kind(i) != "t" and not here) for i, p in jobs]
                 t0 = time.time(); came = []
                 for d in flux.make.starmap(args, return_exceptions=True): drawn.append(d); came.append(time.time())
                 lost = [n for n, d in enumerate(drawn) if not isinstance(d, (bytes, tuple))]
@@ -471,7 +533,8 @@ Tell it the way a popular Urdu mystery-documentary narrator does: a calm, seriou
 No gore.
 {learn.notes(hist)}
 Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the theories question of the script as one short sentence with both sides, for the description",
-"hero": "if one person is central to the story: fixed visual description (age, face, hair, clothing, era) under 40 words, else empty",
+"hero": "if one person is central to the story: visual description (face, hair, skin, build, clothing, era) as they look in most of the story, under 40 words, else empty",
+"hero_ages": [{{"age": "number", "look": "how the central person looks at that age in under 30 words: boy, girl, man or woman, face, hair, beard or none, build, clothing of that time of life"}}, "one entry for every stage of life the story shows, for example 5, 13, 18, 31; [] if there is no central person"],
 "setting": "only what is true for EVERY picture of the story: country, year or century, and how the people dressed then, under 20 words. Never a building, arena, room, street, weather or time of day: those belong to each scene",
 "film_title": "2-4 powerful English words, like the title of a film",
 "timeline": [{{"when": "year or short date in English", "what": "2-3 English words", "scene": "number of the scene that tells it"}}, "3 to 5 turning points of the story in time order, only dates the story really has, none in the first 7 scenes or the last scene; [] if it has fewer than 3"],
@@ -482,10 +545,11 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "about": "what this story is in 3 to 7 plain English words that everyone knows, the kind of event, place and time instead of only its name, such as: volcano disaster in ancient Greece",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
 "place": "where exactly THIS scene happens, with its weather and time of day, 5 to 14 English words, true to the story (such as: a steam-filled marble bath inside the palace, at night, lit by oil lamps). Different scenes happen in different places: a birth in a bedroom, a study in a library, a march on a muddy road. The most famous building of the story belongs only in the scenes that really happen there, never in more than 1 scene in 4",
+"hero_age": "how old the central person is at the moment this scene tells about, as a number worked out from the birth year and the year of the scene (a scene in 172 about somebody born in 161 is 11); empty if there is no central person or the age is not known",
 "pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches. Only what is really in the air at that place and moment: never snow outside a snowy place, most scenes have none",
 "light": "the light of this scene as it really was, one of: sunny, golden (sunrise or sunset), cold (snow, ice), night, storm (rain, grey sky), fire, indoor, plain", "camera": "how the camera feels here, one of: push (tension, a face), pull (revealing how big or how lonely it is), drift (landscapes, journeys), rise (towers, ships, mountains), still (grief, silence, a hard fact), shake (only in the middle of a disaster or chase)", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 3, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
-"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. Name the feeling on every visible face (fear, worry, exhaustion, concentration, grief, anger); nobody smiles unless the sentence itself is happy. No two people simply facing each other, talking or shaking hands, unless the sentence says exactly that. State the era; nothing from a later time. The picture AI does not know history and guesses modern things, so spell out what every vehicle, weapon, tool, uniform and garment looked like then (a two-wheeled wooden chariot pulled by four horses, never only chariot; a wooden board covered with wax, never only tablet; Roman soldiers in iron plate armour and red tunics, never only soldiers); no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: followed only by what they do, never their age or looks. Any picture of them must fit hero_age: in childhood scenes a child, never a grown man. For every other person say how old they are when it matters (a small boy, an old man). Candid action, never posing for the camera. Name the feeling on every visible face (fear, worry, exhaustion, concentration, grief, anger); nobody smiles unless the sentence itself is happy. No two people simply facing each other, talking or shaking hands, unless the sentence says exactly that. State the era; nothing from a later time. The picture AI does not know history and guesses modern things, so spell out what every vehicle, weapon, tool, uniform and garment looked like then (a two-wheeled wooden chariot pulled by four horses, never only chariot; a wooden board covered with wax, never only tablet; Roman soldiers in iron plate armour and red tunics, never only soldiers); no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
 {ending_source}"""
     def ask():
@@ -499,6 +563,8 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
                 if not left: raise
     s = fix_language(fix_length(fix_language(ask()), prompt))
     no_stage_talk(s["scenes"])
+    try: check_pictures(s)
+    except Exception as e: print("picture check skipped:", repr(e)[:150])
     print("SCRIPT:", word_count(s), "words,", len(s["scenes"]), "scenes")
     once_each(s["scenes"], "stat"); once_each(s["scenes"], "overlay", 2)
     s["wiki"], s["mode"] = wiki or f"legend: {s.get('title', '')}", mode
