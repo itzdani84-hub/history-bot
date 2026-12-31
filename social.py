@@ -129,7 +129,7 @@ def share(channel, long_path, title, description, shorts, times, long_time, yout
             posts["shorts"][n - 1]["facebook"] = attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"] + full, at, m.get("thumb")))
     if ig and token and shorts:
         QUEUE.mkdir(exist_ok=True)
-        items = [{"due": at.isoformat(), "file": Path(m["path"]).name, "caption": m["caption"][:2200], "tries": 0} for m, at in zip(shorts, times)]
+        items = [{"due": at.isoformat(), "file": Path(m["path"]).name, "caption": m["caption"][:2100] + "\n\n" + WHERE[channel], "tries": 0} for m, at in zip(shorts, times)]
         (QUEUE / f"{channel}-{run}.json").write_text(json.dumps({"channel": channel, "run": run, "items": items}, ensure_ascii=False, indent=1))
         lines.append(f"Instagram: {len(items)} Shorts waiting for their times"); print(lines[-1])
     remember(channel, run, lambda d: d.update(posts))
@@ -138,6 +138,7 @@ def share(channel, long_path, title, description, shorts, times, long_time, yout
 
 # ---------- the picture post (Facebook only) ----------
 PICTURES_LATER = 4                       # hours after the long video
+WHERE = {"hi": "Poori kahani hamare YouTube channel aur Facebook page par hai.", "en": "The full story is on our YouTube channel and Facebook page."}   # links cannot be opened on Instagram
 WORDS = {"hi": ("Poori video yahan dekhein:", "Tasveerein AI se banayi gayi hain."),
          "en": ("Watch the full video:", "Pictures are AI illustrations.")}
 

@@ -672,10 +672,11 @@ async def edge(text, path):
             if attempt == 3: raise
             print("Edge retry:", e); await asyncio.sleep(10 * (attempt + 1))
 
-def narrate(groups):
+def narrate(groups, after=()):
+    """`after` = questions for the Shorts, said at the end of the last recording. Returns True when they are in it."""
     try:
-        for i, g in enumerate(groups): gemini_tts(" <long pause> ".join(s["say"] for s in g), OUT/f"v{i}.wav")
-        print("VOICE: Gemini")
+        for i, g in enumerate(groups): gemini_tts(" <long pause> ".join([s["say"] for s in g] + (list(after) if i == len(groups) - 1 else [])), OUT/f"v{i}.wav")
+        print("VOICE: Gemini"); return bool(after)
     except Exception as e:
         if CHANNEL == "hi":
             # the Microsoft Hindi voice is never used: stop, tell the owner by Telegram, no video today
@@ -685,8 +686,18 @@ def narrate(groups):
             asyncio.run(edge(" ".join(s["say"] for s in g), OUT/f"e{i}.mp3"))
             sh("ffmpeg","-y","-i",str(OUT/f"e{i}.mp3"),"-af","highpass=f=70,equalizer=f=140:t=q:w=1:g=2,equalizer=f=3500:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=3:makeup=2",str(OUT/f"v{i}.wav"))
 
-def make_audio(scenes, mood="", mood_end="", avoid=()):
-    groups = chunks(scenes); narrate(groups)
+def make_audio(scenes, mood="", mood_end="", avoid=(), asks=()):
+    """asks = [(title of a Short, its question)]. Returns (length, {title: recording of the question})."""
+    groups = chunks(scenes); said = {}
+    if narrate(groups, [x for _, x in asks]):
+        last = OUT/f"v{len(groups) - 1}.wav"
+        import asks as spoken
+        try: said = spoken.split(last, scenes[-1]["say"], asks, CHANNEL) or {}
+        except Exception as e: print("spoken questions skipped:", repr(e)[:150])
+        if not said:                                            # not certain where the story ends: record its last part again, without the questions
+            print("spoken questions not used: the last part is recorded again without them")
+            try: gemini_tts(" <long pause> ".join(s["say"] for s in groups[-1]), last)
+            except Exception as e: print("no new recording, cut by its pauses:", repr(e)[:120]); spoken.rough(last, [s["say"] for s in groups[-1]], asks, CHANNEL)
     t, parts = 0.0, []
     for i, g in enumerate(groups):
         w = OUT/f"a{i}.wav"
@@ -702,7 +713,7 @@ def make_audio(scenes, mood="", mood_end="", avoid=()):
     import audio
     ev = audio.mix(scenes, t, OUT, STYLE, mood=mood, mood_end=mood_end, avoid=avoid)
     print("sound effects:", [(round(x[0]), x[1]) for x in ev])
-    return t
+    return t, said
 
 def set_thumbnail(yt, vid):
     from googleapiclient.http import MediaFileUpload
@@ -848,7 +859,9 @@ if __name__ == "__main__":
     STYLE = len(hist) % 6
     count = int(os.getenv("SHORTS") or 3)
     if PREVIEW: count = min(count, 1)
-    total = make_audio(script["scenes"], script.get("mood", ""), script.get("mood_end", ""), [m for h in hist[-3:] for m in h.get("music", [])])               # the voice first: it decides which scenes fit into the Shorts
+    try: import asks; asks.ready(script, CHANNEL, seo_brain(), count) if count else None; asked = asks.spoken(script, CHANNEL, count, len(hist))
+    except Exception as e: asked = []; print("spoken questions skipped:", repr(e)[:150])
+    total, said = make_audio(script["scenes"], script.get("mood", ""), script.get("mood_end", ""), [m for h in hist[-3:] for m in h.get("music", [])], asked)               # the voice first: it decides which scenes fit into the Shorts
     cuts = shorts.windows(script["scenes"], script.get("shorts"), count) if count else []
     tall = {i for i, s in enumerate(script["scenes"]) for a, b, *_ in cuts if a <= s["start"] < b}
     ai = ai_images(script["scenes"], theme, script, hist, tall)
@@ -885,7 +898,7 @@ if __name__ == "__main__":
         USED.write_text(json.dumps(used[-3000:]))
     else:
         save_history(hist)
-    if count: made = shorts.make(script, theme, count, CHANNEL)
+    if count: made = shorts.make(script, theme, count, CHANNEL, said)
     script["name"] = "" if script["mode"] == "legend" else seo.story_name(script["title"], script.get("wiki"))
     for m in made: m["title"] = seo.named(m["title"], script["name"])
     if made: print("SHORT TITLES:", " || ".join(m["title"] for m in made))

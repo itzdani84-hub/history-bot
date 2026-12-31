@@ -53,8 +53,8 @@ def _part(job):
     return path
 
 
-def film(scenes, theme, start, end, out, size=(1920, 1080), short=None, workers=None):
-    """Writes the part of the video between `start` and `end` seconds, with the matching sound from out/mix.wav."""
+def film(scenes, theme, start, end, out, size=(1920, 1080), short=None, workers=None, sound=None):
+    """Writes the part of the video between `start` and `end` seconds, with the matching sound from out/mix.wav, or with its own `sound`."""
     from playwright.sync_api import sync_playwright
     workers = workers or max(1, min(os.cpu_count() or 2, 4))
     total = end - start
@@ -76,8 +76,8 @@ def film(scenes, theme, start, end, out, size=(1920, 1080), short=None, workers=
     listing = OUT / f"{name}_parts.txt"
     listing.write_text("\n".join(f"file '{Path(x).name}'" for x in parts))
     fade = f"afade=t=in:d=0.2,afade=t=out:st={max(total - 0.4, 0):.2f}:d=0.4," if short else ""
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-ss", f"{start:.3f}", "-t", f"{total:.3f}",
-                    "-i", str(OUT / "mix.wav"), "-af", fade + "loudnorm=I=-14:TP=-1.5", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-shortest", str(out)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-ss", f"{0 if sound else start:.3f}", "-t", f"{total:.3f}",
+                    "-i", str(sound or OUT / "mix.wav"), "-af", fade + "loudnorm=I=-14:TP=-1.5", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-shortest", str(out)], check=True)
     for x in parts: Path(x).unlink()
 
 
