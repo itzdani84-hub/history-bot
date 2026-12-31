@@ -859,7 +859,7 @@ if __name__ == "__main__":
     STYLE = len(hist) % 6
     count = int(os.getenv("SHORTS") or 3)
     if PREVIEW: count = min(count, 1)
-    try: import asks; asks.ready(script, CHANNEL, seo_brain(), count) if count else None; asked = asks.spoken(script, CHANNEL, count, len(hist))
+    try: import asks; asks.ready(script, CHANNEL, seo_brain(), count) if count else None; asked = asks.spoken(script, CHANNEL, count)
     except Exception as e: asked = []; print("spoken questions skipped:", repr(e)[:150])
     total, said = make_audio(script["scenes"], script.get("mood", ""), script.get("mood_end", ""), [m for h in hist[-3:] for m in h.get("music", [])], asked)               # the voice first: it decides which scenes fit into the Shorts
     cuts = shorts.windows(script["scenes"], script.get("shorts"), count) if count else []

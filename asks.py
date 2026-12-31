@@ -1,4 +1,4 @@
-"""The spoken question at the end of each Short, and where the full story is, in the narrator's own voice.
+"""The spoken question at the end of each Short, in the narrator's own voice.
 The questions are said at the very end of the LAST voice recording of the long video, after its last sentence, so no extra voice request is needed.
 They are then cut off: the long video never has them. When a cut is not certain, the questions are thrown away and that recording is made again without them,
 so the long video is always clean and the Shorts look as they did before (question on screen only)."""
@@ -11,9 +11,6 @@ import shorts
 PAUSE = " <long pause> "
 MAX_TOTAL = 59.0                       # an Instagram Story may last 60 seconds
 LEAD, TAIL = 0.35, 0.9                 # quiet before and after the question
-FULL = "full"                           # the name of the line about the full story, said once and used in every Short
-WHERE = {"en": ("For the full story, look in the description.", "The full story is waiting in the description.", "You will find the full story in the description."),
-         "hi": ("पूरी कहानी के लिए डिस्क्रिप्शन देखें।", "पूरी कहानी का पता डिस्क्रिप्शन में है।", "पूरी कहानी कहाँ है, डिस्क्रिप्शन में देखें।")}
 DEVANAGARI = re.compile(r"[\u0900-\u097f]")
 
 
@@ -42,7 +39,7 @@ Return JSON: {{"questions": [{{"n": number, "short": "..."{', "say": "..."' if r
     except Exception as e: print("questions stay as they are:", repr(e)[:150])
 
 
-def spoken(script, channel, count=3, turn=0):
+def spoken(script, channel, count=3):
     """[(title of the Short, the words to say)] for the Shorts whose question is good. Hindi needs the same question in Devanagari letters."""
     out = []
     for w in (script.get("shorts") or [])[:count]:
@@ -58,7 +55,7 @@ def spoken(script, channel, count=3, turn=0):
                 print("spoken question not used:", say[:80]); continue
         if re.search(r"[<>\[\]{}*_#]", say): continue
         out.append((title, say))
-    return out + ([(FULL, WHERE[channel][turn % len(WHERE[channel])])] if count else [])
+    return out
 
 
 # speech recognition often writes the Hindi voice in Urdu letters, so both alphabets are compared by their consonant sounds
@@ -145,7 +142,7 @@ def seconds(path): return float(subprocess.run(["ffprobe", "-v", "error", "-show
 
 
 def fitting(start, end, voices):
-    """The recordings that fit into this Short, most important first: the question, then where the full story is."""
+    """The recordings that fit into this Short, in order."""
     keep, total = [], end - start + TAIL
     for v in voices:
         total += LEAD + seconds(v)
