@@ -12,10 +12,39 @@ def _number(x, low, high):
     return x if low <= x <= high else None
 
 
+def short(text, n):
+    """Never cut inside a word: what does not fit goes from the last comma or space on."""
+    t = " ".join(str(text or "").split())
+    if len(t) <= n: return t
+    cut = t[:n + 1]
+    return (cut[:cut.rfind(",")] if "," in cut[4:] else cut[:cut.rfind(" ")] if " " in cut else t[:n]).strip(" ,.-")
+
+
+MONTHS = r"\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)\b"
+def date(text):
+    t = " ".join(str(text or "").split())
+    return short(re.sub(MONTHS, r"\1", t, flags=re.I) if len(t) > 11 else t, 14)
+
+
+def tidy(scenes):
+    """One thing at a time on the screen: no number twice, no number without digits, and no map that looks like an earlier one."""
+    seen = []
+    for i, s in enumerate(scenes):
+        t = " ".join(str(s.get("stat") or "").split())
+        if t and (not re.search(r"\d", t) or len(t) > 18 or i == len(scenes) - 1 or s.get("tl")): t = ""          # the timeline already shows the date
+        s["stat"] = t
+        if t: s["overlay"] = ""
+        m = s.get("map")
+        if m:
+            key = [(p["lat"], p["lon"]) for p in m.get("route") or [m]]
+            if any(len(k) == len(key) and all(abs(a[0] - b[0]) < 1.5 and abs(a[1] - b[1]) < 1.5 for a, b in zip(k, key)) for k in seen): s["map"] = None
+            else: seen.append(key)
+
+
 def _place(p):
     if not isinstance(p, dict): return None
     lat, lon = _number(p.get("lat"), -85, 85), _number(p.get("lon"), -180, 180)
-    return None if lat is None or lon is None else {"lat": lat, "lon": lon, "label": str(p.get("label") or "")[:28]}
+    return None if lat is None or lon is None else {"lat": lat, "lon": lon, "label": short(p.get("label"), 32)}
 
 
 def clean_map(m):
@@ -90,13 +119,14 @@ def prepare(script):
     items, at = [], []
     for x in script.get("timeline") or [] if not legend and isinstance(script.get("timeline"), list) else []:
         n = _number(x.get("scene"), 1, len(scenes)) if isinstance(x, dict) else None
-        when, what = (str(x.get("when") or "")[:14], str(x.get("what") or "")[:26]) if n else ("", "")
+        when, what = (date(x.get("when")), short(x.get("what"), 22)) if n else ("", "")
         if when and (not at or n - 1 > at[-1]): items.append([when, what]); at.append(int(n) - 1)
         if len(items) == 5: break
     if len(items) >= 3:
         for k, i in enumerate(at):
             s = scenes[i]
             if i > OPENING and i < len(scenes) - 1 and not s["map"]: s["tl"] = {"items": items, "at": k}
+    tidy(scenes)
     return script
 
 

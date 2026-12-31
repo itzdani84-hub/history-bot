@@ -78,7 +78,7 @@ function drawMap(m,rings,l,c){const g=$('map').getContext('2d'),z=4+Math.min(l/2
  const X=o=>960+(o-m.lon)*z,Y=a=>540-(a-m.lat)*z;g.fillStyle='#0b1d33';g.fillRect(0,0,1920,1080);g.fillStyle='#d9c9a3';g.strokeStyle='#5b4a2a';g.lineWidth=2;
  for(const r of rings){g.beginPath();r.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.fill();g.stroke()}
  g.strokeStyle=g.fillStyle='#e50914';g.lineWidth=8;g.beginPath();g.arc(960,540,30+(l*60)%90,0,7);g.stroke();g.beginPath();g.arc(960,540,20,0,7);g.fill();
- g.font='900 70px Noto Sans,Arial';g.textAlign='center';g.lineWidth=12;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(m.label,960,460);g.fillText(m.label,960,460)}
+ g.lineJoin='round';g.font='900 70px Noto Sans,Arial';g.textAlign='center';const wide=g.measureText(m.label).width;if(wide>1700)g.font=`900 ${70*1700/wide}px Noto Sans,Arial`;g.lineWidth=12;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(m.label,960,460);g.fillText(m.label,960,460)}
 // a route: the whole journey fits the screen and the line is drawn stop by stop
 function drawRoute(m,rings,l,d){const g=$('map').getContext('2d'),P=m.route,lo=P.map(p=>p.lon),la=P.map(p=>p.lat),mid=a=>(Math.min(...a)+Math.max(...a))/2,span=a=>Math.max(...a)-Math.min(...a);
  const cx=mid(lo),cy=mid(la),sq=Math.cos(cy*Math.PI/180),z=Math.min(1250/Math.max(span(lo)*sq,.01),600/Math.max(span(la),.01),90)*(1+.05*cl(l/d)),X=o=>960+(o-cx)*z*sq,Y=a=>540-(a-cy)*z;
@@ -121,8 +121,8 @@ window.seek=t=>{
   document.body.classList.toggle('full',!!(V&&s.full));const lt=LIGHT[s.light]||LIGHT.plain;$('grade').style.background=lt[0];$('grade').style.opacity=lt[1];$('shade').style.opacity=V?1:lt[2];deep=false;$('gl').style.display='none';
   if(shot)last=shot;shot='';if(last&&s.cut=='soft'){const o=$('pic').style;$('prev').src=last;$('prev').style.transform=o.transform;$('prev').style.scale=o.scale;$('prev').style.transformOrigin=o.transformOrigin}
   $('title').firstChild.textContent=s.titlecard||'';
-  if(s.tl){const I=s.tl.items,w=1500/(I.length-1),x=j=>130+j*w,E=(n,c,o,h)=>{const e=document.createElement(n);e.className=c;Object.assign(e.style,o);if(h)e.append(...h);return e};
-   $('tl').replaceChildren(E('u','',{left:'130px',width:'1500px'}),E('u','fill',{left:'130px',width:'0'}),...I.flatMap((it,j)=>{const m=document.createElement('small');m.textContent=it[1];
+  if(s.tl){const I=s.tl.items,w=1360/(I.length-1),x=j=>130+j*w,E=(n,c,o,h)=>{const e=document.createElement(n);e.className=c;Object.assign(e.style,o);if(h)e.append(...h);return e};
+   $('tl').replaceChildren(E('u','',{left:'130px',width:'1360px'}),E('u','fill',{left:'130px',width:'0'}),...I.flatMap((it,j)=>{const m=document.createElement('small');m.textContent=it[1];
     return[E('s',j<=s.tl.at?'on':'',{left:x(j)-12+'px'}),E('div',j==s.tl.at?'on':'',{left:Math.max(x(j)-150,10)+'px'},[it[0],m])]}))}
   words=s.caption.split(/\s+/);len=0;starts=words.map(w=>{const a=len;len+=w.length+1;return a})}
  let k=0;if(s.wt&&s.wt.length===words.length){while(k+1<words.length&&s.wt[k+1]<=l+.04)k++}
@@ -142,7 +142,7 @@ window.seek=t=>{
  $('title').style.display=card?'block':'none';if(card){$('title').style.opacity=cl(l*2.5)*cl((3.2-l)*2.5);$('title').firstChild.style.transform=`scale(${.96+l*.02})`;$('title').lastChild.style.width=ease((l-.3)/1.2)*700+'px'}
  const route=s.map&&s.map.route,ml=Math.min(d,route?8:5),mp=s.world&&s.map&&l<ml;$('map').style.display=mp?'block':'none';if(mp){route?drawRoute(s.map,s.world,l,ml):drawMap(s.map,s.world,l,0);$('chap').style.opacity=0;$('word').style.opacity=0;$('stat').style.transform='scale(0)'}
  const dy=s.counter&&!mp&&!card&&l<5.5;$('day').style.display=dy?'block':'none';if(dy){const e=ease((l-.3)/1.1);$('day').innerHTML='<small>DAY</small>'+Math.round(s.counter[0]+(s.counter[1]-s.counter[0])*e);$('day').style.opacity=cl(l*3)*cl((5.5-l)*3)}
- const tm=s.tl&&!mp&&!card&&l>.5&&l<7;$('tl').style.display=tm?'block':'none';if(tm){$('tl').style.opacity=cl((l-.5)*2.5)*cl((7-l)*2.5);const k=1500/(s.tl.items.length-1),a=Math.max(s.tl.at-1,0)*k;$('tl').children[1].style.width=a+(s.tl.at*k-a)*ease((l-.8)/1.2)+'px'}
+ const tm=s.tl&&!mp&&!card&&l>.5&&l<7;$('tl').style.display=tm?'block':'none';if(tm){$('tl').style.opacity=cl((l-.5)*2.5)*cl((7-l)*2.5);const k=1360/(s.tl.items.length-1),a=Math.max(s.tl.at-1,0)*k;$('tl').children[1].style.width=a+(s.tl.at*k-a)*ease((l-.8)/1.2)+'px'}
  const c=$('cta'),end=s.cta=='end',show=!mp&&s.cta&&(end?l>d-4:l>1&&l<5);c.style.display=show?'block':'none';c.className=end?'end':'';
  if(show){c.textContent=end?'👍 LIKE  •  🔔 SUBSCRIBE':'👍 LIKE & SUBSCRIBE';c.style.transform=`scale(${1+.05*Math.sin(t*7)})`}$('bar').style.width=(t/S[S.length-1].end*100)+'%';
  if(V){const A=$('ask'),q=t-(V.end-5.5),h=V.like?t-V.like:-1;$('more').style.display=t>V.end-(V.ask?5.5:3.5)?'block':'none';
