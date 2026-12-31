@@ -33,9 +33,56 @@ def numbers(text):
     return {str(int(n)) for n in re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text or ""))}
 
 
+MONTHS = {m: n for n, l in enumerate(("january jan janvary", "february feb farvari", "march", "april", "may", "june jun", "july jul", "august aug agast", "september sept sep sitambar", "october oct oktober aktubar", "november nov navambar", "december dec disambar"), 1) for m in l.split()}
+_M = "|".join(sorted(MONTHS, key=len, reverse=True))
+
+
+def dates(text):
+    """Every day with its month, as 'day/month': 31 October, October 31st and 31 Oct are all '31/10'."""
+    t = str(text or "").lower()
+    return ({f"{int(d)}/{MONTHS[m]}" for d, m in re.findall(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_M})\b", t)}
+            | {f"{int(d)}/{MONTHS[m]}" for m, d in re.findall(rf"\b({_M})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b(?!\d)", t)})
+
+
 def true_numbers(text, facts):
-    """False when the text has a number of two or more digits that the video never says. Without facts nothing can be checked."""
-    return not facts or all(len(n) < 2 or n in facts for n in numbers(text))
+    """False when the text has a number of two or more digits, or a day with its month, that the story never has. Without facts nothing can be checked."""
+    return not facts or (all(len(n) < 2 or n in facts for n in numbers(text)) and dates(text) <= set(facts))
+
+
+def evidence(source, text, limit=8000):
+    """The parts of the article needed to check a text: its beginning, and every sentence with a name from the text."""
+    source = re.sub(r"\s+", " ", source or "")
+    lead, rest = source[:3000], re.split(r"(?<=[.!?]) ", source[3000:])
+    names = {w for w in re.findall(r"\b[A-Z][a-z]{3,}", text) if w.lower() not in MONTHS}
+    common = {w for w in names if sum(w in x for x in rest) > 25}                     # the main name is everywhere and proves nothing
+    room, out = limit - len(lead), []
+    for x in sorted(rest, key=lambda x: -sum(w in x for w in names - common)):
+        if not any(w in x for w in names - common) or room < len(x): break
+        out.append(x); room -= len(x) + 1
+    return lead + "\n" + "\n".join(x for x in rest if x in out)
+
+
+def check(gemini, topic, source, out, facts):
+    """A second reading against the article: untrue sentences are corrected or taken out, untrue tags dropped. Never raises."""
+    try:
+        text = " ".join([str(out.get("title")), str(out.get("description")), " ".join(map(str, out.get("tags") or []))])
+        a = gemini(f"""You are a strict fact checker. ARTICLE about "{topic}":
+{evidence(source, text)}
+
+PUBLISHING TEXT for a true documentary about it:
+TITLE: {out.get('title')}
+DESCRIPTION: {out.get('description')}
+TAGS: {out.get('tags')}
+Check every date, name, place, number and the ORDER of events (who was dead before what). Characters or events that exist only in films, series or games (such as Maximus in the film Gladiator) are errors.
+Return JSON: {{"errors": ["each thing that is wrong or that the article does not support, one short line each"], "title_ok": true, "description": "the same description in the same language and style and with the same paragraphs, only the errors corrected from the article or left out", "bad_tags": ["tags that are untrue, about something else, or not a real search phrase"]}}""")
+        if isinstance(a, list): a = a[0]
+        new, old = str(a.get("description") or ""), str(out.get("description") or "")
+        errors, bad = [str(x) for x in a.get("errors") or []], {str(x).strip().lower() for x in a.get("bad_tags") or []}
+        if errors and 0.5 * len(old) <= len(new) <= 1.4 * len(old): out["description"] = new
+        out["tags"] = [t for t in out.get("tags") or [] if str(t).strip().lower() not in bad]
+        print(f"FACT CHECK: {len(errors)} corrected" + (": " + " | ".join(errors)[:400] if errors else "") + (f"; tags dropped: {', '.join(sorted(bad))[:200]}" if bad else ""))
+        return a.get("title_ok") is not False
+    except Exception as e: print("fact check skipped:", repr(e)[:120]); return True
 
 
 def best_option(options, found, facts=()):
@@ -107,7 +154,7 @@ def finalize(seo, fallback):
     return {"title": title, "description": desc, "tags": tags, "hashtags": hs[:5], "thumb_text": thumb or title.upper()[:20]}
 
 
-def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend=False, found=None, facts=()):
+def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend=False, found=None, facts=(), source=""):
     """gemini(prompt)->json, gemini_search(prompt)->text. Returns a dict, never raises."""
     research = ""
     try:
@@ -118,12 +165,14 @@ def build(gemini, gemini_search, topic, outline, fallback, channel, lang, legend
         print("SEO research skipped:", repr(e)[:120])
     try:
         extra = ("\nIMPORTANT: this story is FICTION, a legend. Never call it true, real or a documentary. Put the word Legend or Kahani in the title and no 'true story' tags." if legend else "")
+        if source: extra += "\nTHE TRUE FACTS (dates, names and the order of events must agree with this):\n" + re.sub(r"\s+", " ", source)[:3500]
         out = gemini(write_prompt(topic, research, outline, channel, lang, found) + extra)
         if isinstance(out, list) and out: out = out[0]
         best = None if legend else best_option(out.get("options"), found, facts)
         if best:
             print("TITLE OPTIONS:", " | ".join(f"{o.get('title')} [{o.get('thumb_text')}] {o.get('score')}" for o in out["options"] if isinstance(o, dict)))
             out["title"], out["thumb_text"] = best["title"], best["thumb_text"]
+        if source and not check(gemini, topic, source, out, facts): print("title was not true:", out.get("title")); out["title"] = fallback["title"]
         if not true_numbers(str(out.get("title")), facts): print("title had a wrong number:", out.get("title")); out["title"] = fallback["title"]
         if not true_numbers(str(out.get("thumb_text")), facts): out["thumb_text"] = fallback.get("thumb_text")
         if out.get("description"):                               # only the sentence with the wrong number is taken out

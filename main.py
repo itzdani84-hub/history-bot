@@ -123,16 +123,39 @@ def faces(prompt):
     if HAPPY.search(prompt) or not PEOPLE.search(prompt): return ""
     return " Serious, tense, natural faces with closed mouths, eyes on what they are doing, unposed like a news photograph."
 
+SITE = re.compile(r"\b(arenas?|amphitheat\w+|colosseum|stadium|circus|palaces?|castles?|temples?|streets?|squares?|forum|markets?|harbou?rs?|ports?|rooms?|halls?|interior|buildings?|architecture|courtyards?|crowds?|sunny|sunlight|bright|night|dawn|dusk|noon|midday|daylight|morning|evening)\b", re.I)
+
+def place_of(s):
+    """Where this one scene happens, so that a baby, a library and a battle do not all stand in front of the same building."""
+    p = re.sub(r"\s+", " ", str(s.get("place") or "")).strip().rstrip(".")[:140]
+    return f" The whole background is this place: {p}." if p else ""
+
+def period(setting, scenes=()):
+    """What every picture of the story shares: country, year and clothes. One building or one time of day in it would end up behind every
+    picture, so those parts are left out when the scenes bring their own place."""
+    parts = [x.strip() for x in str(setting or "").strip().rstrip(".").split(",") if x.strip()]
+    if sum(bool(s.get("place")) for s in scenes) * 2 > len(scenes): parts = [x for x in parts if not SITE.search(x)]
+    return (f" Country, period and clothing: {', '.join(parts)}." if parts else "") + " Every object, vehicle, tool, building and piece of clothing is historically accurate for that year."
+
+ORDER = "एक|दो|तीन|चार|पांच|पाँच|पाच|छह|छः|सात|आठ|नौ|दस"
+def no_stage_talk(scenes):
+    """The narrator never says 'scene five': that is a word from the instructions, not from the story."""
+    for s in scenes:
+        for k in ("say", "caption"):
+            t = re.sub(rf"(?:सीन|दृश्य)\s*(?:नंबर\s*)?(?:\d+|(?:{ORDER})(?!\S))", "शुरुआत", str(s.get(k) or ""))
+            t = re.sub(r"(?<!the )(?<!crime )\bscene\s*(?:number\s*)?(?:\d+|one|two|three|four|five|six|ek|do|teen|cha+r|pa+nch|chhe)\b(?!\s+(?:hours?|minutes?|days?|weeks?|months?|years?|men|women|people))",
+                       "the beginning" if CHANNEL == "en" else "shuruaat", t, flags=re.I)
+            if t != s.get(k) and s.get(k): print("stage talk taken out:", s[k][:80]); s[k] = t
+
 def ai_images(scenes, theme, script, hist=(), tall=()):
     """tall: numbers of the scenes that appear in a Short. They also get upright pictures that fill a phone screen."""
     import depth as measure, graphics, thumbs, time
     hero = (script.get("hero") or "").strip()
-    setting = (script.get("setting") or "").strip().rstrip(".")
-    match = (f" Setting that must match (season, weather, place, time): {setting}." if setting else "") + " Only objects, buildings and clothes that existed at that time, nothing newer."
+    match = period(script.get("setting"), scenes)
     # only the pictures there is time to show; a scene that opens with a stock clip needs them all
     use = lambda s: (s.get("images") or [])[:PICTURES if os.getenv("CLIPS") == "on" else min(PICTURES, graphics.fits(s, s["end"] - s["start"]))]
-    jobs = [(i, f"{p}.{faces(p)}{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in use(s)]
-    jobs += [(("tall", i), f"{p}.{faces(p)}{match} {ART[theme % 6]}, tall vertical framing, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
+    jobs = [(i, f"{p}.{place_of(s)}{faces(p)}{match} {ART[theme % 6]}, one single continuous picture, not split into panels, not a collage, no text, no watermark") for i, s in enumerate(scenes) for p in use(s)]
+    jobs += [(("tall", i), f"{p}.{place_of(scenes[i])}{faces(p)}{match} {ART[theme % 6]}, tall vertical framing, main subject large and in the middle, one single continuous picture, not a collage, no text, no watermark")
              for i in sorted(tall) for p in use(scenes[i])]
     full = sum(len((s.get("images") or [])[:PICTURES]) * (2 if i in tall else 1) for i, s in enumerate(scenes))
     tj = []
@@ -441,14 +464,15 @@ Tell it the way a popular Urdu mystery-documentary narrator does: a calm, seriou
 - The choice: once, near the middle, at the hardest decision of the story, stop just before what they did. Tell the viewer in one or two sentences what these people knew at that moment and then ask the viewer directly, as 'you', in a sentence that ends with a question mark: would you do this, or that? The very next scene must tell what they really did, or what is known about it. Do not ask for comments here.
 - The like: once, right after the most moving moment around the middle, one short sentence that gives a reason from this story (such as: if you think their names should be remembered, leave a like). At least 3 scenes away from the choice, never in the middle of tension.
 - The theories: once, near the end, just before you weigh the evidence, put two real explanations or two honest opinions side by side, fairly, and ask the viewer to write in the comments which one they believe. Only what the source supports; never ask viewers to guess the guilt of a real person who was not convicted. If nothing is open, ask which decision was the mistake.
-- The ending: say where things stand today, answer the promise of scene 5 clearly, give a short warm goodbye asking to subscribe, and let the very last sentence be one quiet line about the person we followed that stays with the viewer.
+- The ending: say where things stand today, answer the promise from the opening clearly, give a short warm goodbye asking to subscribe, and let the very last sentence be one quiet line about the person we followed that stays with the viewer.
 - These are the only requests in the whole video. No begging, no "comment below" anywhere else, no suspense that is not paid off. Never word them the same way as in the examples.
+- The narrator tells a story and never talks about the script: never say the words scene, chapter, cold open, promise number or video part. To return to the promise, name the mystery itself ("So why did he never come back?").
 {rules}
 No gore.
 {learn.notes(hist)}
 Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the theories question of the script as one short sentence with both sides, for the description",
 "hero": "if one person is central to the story: fixed visual description (age, face, hair, clothing, era) under 40 words, else empty",
-"setting": "the season, weather, landscape, country and year that every picture of this story must match, under 20 words",
+"setting": "only what is true for EVERY picture of the story: country, year or century, and how the people dressed then, under 20 words. Never a building, arena, room, street, weather or time of day: those belong to each scene",
 "film_title": "2-4 powerful English words, like the title of a film",
 "timeline": [{{"when": "year or short date in English", "what": "2-3 English words", "scene": "number of the scene that tells it"}}, "3 to 5 turning points of the story in time order, only dates the story really has, none in the first 7 scenes or the last scene; [] if it has fewer than 3"],
 "mood": "music for the first half, one of: dark, epic, sad, mystery", "mood_end": "music for the second half, where the story turns: a different one of the same four", "playlist": "one of: {', '.join(PLAYLISTS)}",
@@ -457,16 +481,24 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "shorts": [{{"from": "first scene number of a gripping 30-50 second part", "to": "last scene number", "hook": "3-6 English words shown on top", "title": "under 70 chars", "question": "{ASK[CHANNEL]}"}}, "3 different parts in total"],
 "about": "what this story is in 3 to 7 plain English words that everyone knows, the kind of event, place and time instead of only its name, such as: volcano disaster in ancient Greece",
 "scenes": [{{"say": "{L['say']}", "caption": "{L['caption']}", "heading": "2-5 words in English", "overlay": "only for about 1 scene in 3: one or two BIG English words for the key thing being said, else empty", "emoji": "one emoji", "map": "only for 2 or 3 scenes where location matters, never in the first 6 scenes, one of them near scene 8: {{lat: number, lon: number, label: place name}} as a JSON object, else null. When people travel, use a journey instead: {{lat, lon, label, route: [{{lat, lon, label}}, 2 to 6 real stops in order]}}", "day": "only when the story counts days (day 10 of being lost, day 3 of the siege) and this scene reaches a new one: that number, else null",
+"place": "where exactly THIS scene happens, with its weather and time of day, 5 to 14 English words, true to the story (such as: a steam-filled marble bath inside the palace, at night, lit by oil lamps). Different scenes happen in different places: a birth in a bedroom, a study in a library, a march on a muddy road. The most famous building of the story belongs only in the scenes that really happen there, never in more than 1 scene in 4",
 "pace": "fast for danger and action, slow for grief, silence and reflection, else normal", "fx": "empty unless the story clearly calls for it, then one of: snow, rain, storm, embers, dust, fog, bubbles, stars, leaves, sparks or scratches. Only what is really in the air at that place and moment: never snow outside a snowy place, most scenes have none",
 "light": "the light of this scene as it really was, one of: sunny, golden (sunrise or sunset), cold (snow, ice), night, storm (rain, grey sky), fire, indoor, plain", "camera": "how the camera feels here, one of: push (tension, a face), pull (revealing how big or how lonely it is), drift (landscapes, journeys), rise (towers, ships, mountains), still (grief, silence, a hard fact), shake (only in the middle of a disaster or chase)", "stat": "only when this scene states a NEW important year, date or number, else empty. Never repeat one already used", "chapter": "short chapter title if a new part starts here, else empty",
 "sfx": "ONLY where it really helps (about 1 scene in 3, never in the last scene), one of: impact, riser, heartbeat, thunder, wind, waves, bell, tick, creak, whoosh; else empty",
-"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. Name the feeling on every visible face (fear, worry, exhaustion, concentration, grief, anger); nobody smiles unless the sentence itself is happy. No two people simply facing each other, talking or shaking hands, unless the sentence says exactly that. State the era; nothing from a later time; no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
+"images": ["exactly {PICTURES} very different English prompts for AI illustrations of exactly what is said, one string each, showing three different things or moments: vary wide landscape, action, close-up of an object, one person, crowd. Never give two scenes in a row the same view (for example mountain, forest or lake again); show people doing things and what changes. At least two of every three pictures must have people in the middle of an action (running, digging, arguing, carrying, searching, reacting), and show the object the sentence names (for example the bell itself). Show the central person only when the sentence is about them, and then START that prompt with HERO: . Candid action, never posing for the camera. Name the feeling on every visible face (fear, worry, exhaustion, concentration, grief, anger); nobody smiles unless the sentence itself is happy. No two people simply facing each other, talking or shaking hands, unless the sentence says exactly that. State the era; nothing from a later time. The picture AI does not know history and guesses modern things, so spell out what every vehicle, weapon, tool, uniform and garment looked like then (a two-wheeled wooden chariot pulled by four horses, never only chariot; a wooden board covered with wax, never only tablet; Roman soldiers in iron plate armour and red tunics, never only soldiers); no text in image, no gore"], "clip": "for about every third scene, exactly one of: ocean waves, storm clouds, campfire, fog, desert dunes, forest, mountains, rain, night sky; else empty", "search": "2-4 English words naming a real person, place, object or event to find a historical picture of"}}]}}
 {WORDS // 25} to {WORDS // 21} scenes, about {WORDS} words of narration in total. This length is required.
 {ending_source}"""
     def ask():
-        r = gemini(prompt)
-        return r[0] if isinstance(r, list) else r
+        for left in (2, 1, 0):                      # a long answer is sometimes broken: ask again instead of losing the video
+            try:
+                r = gemini(prompt); r = r[0] if isinstance(r, list) else r
+                if r["scenes"]: return r
+                raise ValueError("no scenes")
+            except (ValueError, KeyError, IndexError, TypeError) as e:
+                print("script answer was broken:", type(e).__name__, str(e)[:80])
+                if not left: raise
     s = fix_language(fix_length(fix_language(ask()), prompt))
+    no_stage_talk(s["scenes"])
     print("SCRIPT:", word_count(s), "words,", len(s["scenes"]), "scenes")
     once_each(s["scenes"], "stat"); once_each(s["scenes"], "overlay", 2)
     s["wiki"], s["mode"] = wiki or f"legend: {s.get('title', '')}", mode
@@ -477,14 +509,14 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
     import graphics
     graphics.prepare(s)
     # researched SEO (title, description, tags, hashtags, thumbnail words)
-    outline = "\n".join(f"- {x.get('heading', '')}: {x.get('say', '')[:90]}" for x in s["scenes"][:70])
+    outline = "\n".join(f"- {x.get('heading', '')}: {x.get('say', '')[:90]}" for x in s["scenes"])
     clean_desc = seo.clean_text(s.get("description", ""))
     fb = {"title": s.get("title", wiki), "description": clean_desc, "tags": s.get("tags", []), "thumb_text": s.get("thumb_text", "")}
     try: import keywords; found = None if legend else keywords.gather(CHANNEL, wiki)
     except Exception as e: found = None; print("search words skipped:", repr(e)[:120])
-    brain = seo_brain(outline, "\n".join(f"- {str(x.get('heading') or '')[:40]}: {x.get('say', '')[:60]}" for x in s["scenes"][:70:2]))
-    meta = seo.build(brain, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend, found=found,
-                     facts=set().union(*(seo.numbers(str(x.get("say", "")) + " " + str(x.get("stat") or "")) for x in s["scenes"]), seo.numbers(wiki), seo.numbers("" if legend else str(source))))
+    brain = seo_brain(outline, "\n".join(f"- {str(x.get('heading') or '')[:40]}: {x.get('say', '')[:60]}" for x in s["scenes"][::3]))
+    meta = seo.build(brain, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend, found=found, source="" if legend else full_source(str(source)),
+                     facts=set().union(*(seo.numbers(str(x.get("say", "")) + " " + str(x.get("stat") or "")) for x in s["scenes"]), seo.numbers(wiki), seo.numbers("" if legend else str(source)), seo.dates("" if legend else str(source)), *(seo.dates(str(x.get("say", ""))) for x in s["scenes"])))
     s["title"], s["tags"], s["hashtags"], s["seo_desc"] = meta["title"], meta["tags"], meta["hashtags"], meta["description"] or clean_desc
     if legend and not re.search(r"legend|kahani", s["title"], re.I): s["title"] = s["title"][:68] + " | Legend"
     s["thumb_text"] = meta.get("thumb_text") or s.get("thumb_text") or s["title"][:18]

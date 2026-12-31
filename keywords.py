@@ -54,9 +54,10 @@ People really search for: {found}
 Words that already brought viewers to this channel: {ours or 'not known yet'}
 1. "ideas": 12 more search phrases for exactly this story, the way real people type them: names, places, years, questions, simple words, common misspellings{', some in Roman Hinglish' if lang == 'hi' else ''}. Each 2 to 5 words and under 30 characters. True to the documentary. Nothing about films, series, songs, tourism or other channels, no graphic words, none of the tags above.
 2. "line": one natural sentence for the video description, 12 to 30 words, in {'simple Roman Hinglish (Latin letters)' if lang == 'hi' else 'English'}, that uses 2 or 3 of the most searched phrases and is correct for this story. Not a list of keywords, no links, no hashtags.
-3. "drop": from the real searches above, those that are about something else than this story, or untrue for it.
+3. "drop": from the real searches above, those that are about something else than this story: another person or place with the same name, a film or its characters, slang, nonsense, or anything untrue for it.
 Return JSON: {{"ideas": ["..."], "line": "...", "drop": ["..."]}}""")
     if isinstance(a, list): a = a[0]
+    if {"ideas", "line", "drop"} & {str(x).strip().lower() for x in a.get("ideas") or []}: raise ValueError("the answer was mixed up")      # its own labels came back as ideas
     line = re.sub(r"\s+", " ", str(a.get("line") or "")).strip()
     if not 40 <= len(line) <= 260 or seo.BAD.search(line) or re.search(r"https?:|#|<|>", line) or line.count(",") > 4: line = ""
     return [re.sub(r"\s+", " ", re.sub(r"[<>#,\"]", "", str(x))).strip().lower() for x in a.get("ideas") or []], line, {str(x).strip().lower() for x in a.get("drop") or []}
@@ -142,8 +143,13 @@ def extra(gemini, channel, topic, title, tags, good):
     try:
         d = load(channel)
         ours = [x for x in d["found_us"] if fits(x, topic, channel)]
-        try: ideas, line, drop = ask_ai(gemini, topic, title, tags, (good["youtube"] + good["google"])[:30], list(d["found_us"])[:15], channel)
-        except Exception as e: print("keyword ideas skipped:", repr(e)[:120]); ideas, line, drop = [], "", set()
+        ideas, line, drop = [], "", None
+        for _ in range(2):
+            try: ideas, line, drop = ask_ai(gemini, topic, title, tags, (good["youtube"] + good["google"])[:30], list(d["found_us"])[:15], channel); break
+            except Exception as e: print("keyword ideas skipped:", repr(e)[:120])
+        if drop is None: good, drop = {k: good.get(k, [])[:2] for k in ("youtube", "google")}, set()      # nobody checked them: only the most typed ones
+        about = set(words(" ".join([topic, title, *map(str, tags)]))) - SMALL
+        ideas = [x for x in ideas if len(words(x)) > 1 and about & set(words(x))]
         ideas = [x for x in ideas if 3 <= len(x) <= 30 and not WRONG.search(x) and not seo.BAD.search(x)]
         good = {k: [x for x in good.get(k, []) if x not in drop] for k in ("youtube", "google")}
         lists = [ours, good["youtube"], good["google"], ideas]
