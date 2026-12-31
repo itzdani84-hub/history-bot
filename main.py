@@ -581,7 +581,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
     try: import keywords; found = None if legend else keywords.gather(CHANNEL, wiki)
     except Exception as e: found = None; print("search words skipped:", repr(e)[:120])
     brain = seo_brain(outline, "\n".join(f"- {str(x.get('heading') or '')[:40]}: {x.get('say', '')[:60]}" for x in s["scenes"][::3]))
-    meta = seo.build(brain, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend, found=found, source="" if legend else full_source(str(source)),
+    meta = seo.build(brain, gemini_search, s.get("title", "") if legend else wiki, outline + "\n" + learn.notes(hist), fb, CHANNEL, CHANNEL, legend=legend, found=found, source="" if legend else full_source(str(source)), script=[x.get("say", "") for x in s["scenes"]],
                      facts=set().union(*(seo.numbers(str(x.get("say", "")) + " " + str(x.get("stat") or "")) for x in s["scenes"]), seo.numbers(wiki), seo.numbers("" if legend else str(source)), seo.dates("" if legend else str(source)), *(seo.dates(str(x.get("say", ""))) for x in s["scenes"])))
     s["title"], s["tags"], s["hashtags"], s["seo_desc"] = meta["title"], meta["tags"], meta["hashtags"], meta["description"] or clean_desc
     if legend and not re.search(r"legend|kahani", s["title"], re.I): s["title"] = s["title"][:68] + " | Legend"
