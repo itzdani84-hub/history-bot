@@ -905,11 +905,11 @@
     "id": "XyitAnVe74w",
     "title": "The Legacy of the Marshall Fountain",
     "hook": "Never Forgotten",
-    "views": 47,
+    "views": 48,
     "length": 52
    }
   ],
-  "views": 2,
+  "views": 3,
   "ctr": 0.0,
   "shown": 7
  },
@@ -1354,7 +1354,7 @@
   ],
   "views": 0,
   "ctr": 0.0,
-  "shown": 42
+  "shown": 45
  },
  {
   "title": "Baker Street Robbery 1971: The Tunnel Heist Recorded Live",
@@ -1832,8 +1832,8 @@
    }
   ],
   "views": 5,
-  "ctr": 0.025,
-  "shown": 120
+  "ctr": 0.0222,
+  "shown": 135
  },
  {
   "title": "Challenger Disaster 1986: The Fatal Warning NASA Ignored",
@@ -2328,29 +2328,31 @@
     "id": "3Sx1cQkcByc",
     "title": "The Fatal Seconds of Space Shuttle Challenger",
     "hook": "The Warning NASA Ignored",
-    "views": 1173,
+    "views": 1254,
     "length": 31
    },
    {
     "id": "CUe8MWA3prE",
     "title": "Engineers Tried to Stop the Challenger Launch",
     "hook": "The Midnight Teleconference",
-    "views": 4,
+    "views": 5,
     "length": 56
    },
    {
     "id": "65YrZDxGF9I",
     "title": "How a Physicist Exposed NASA's Flaw",
     "hook": "Feynman's Cold Water Test",
-    "views": 0,
+    "views": 4,
     "length": 55
    }
   ],
-  "views": 27,
+  "views": 39,
   "facebook": {
    "views": 1379,
    "read": "2026-12-30"
-  }
+  },
+  "ctr": 0.0274,
+  "shown": 73
  },
  {
   "title": "Bay of Pigs Invasion 1961: Why the CIA Plot Failed",
@@ -2752,17 +2754,484 @@
    {
     "id": "FVKIkguw6CY",
     "title": "When Disguised Bombers Attacked Cuba",
-    "hook": "The deceptive air strike revealed"
+    "hook": "The deceptive air strike revealed",
+    "views": 7,
+    "length": 58,
+    "instagram": {
+     "views": 13,
+     "watched_pct": 14.9,
+     "read": "2026-12-31"
+    }
    },
    {
     "id": "xa2jMqgXDkw",
     "title": "Disaster at the Bay of Pigs",
-    "hook": "The landing falls into chaos"
+    "hook": "The landing falls into chaos",
+    "views": 4,
+    "length": 50
    },
    {
     "id": "xInIPdf3t8s",
     "title": "How Brigade 2506 Was Defeated",
-    "hook": "The final hours on the sand"
+    "hook": "The final hours on the sand",
+    "views": 0,
+    "length": 53
+   }
+  ],
+  "views": 18,
+  "facebook": {
+   "views": 230,
+   "watched_pct": 1.6,
+   "read": "2026-12-31"
+  }
+ },
+ {
+  "title": "Hyatt Regency Walkway Collapse 1981: How 64,000 lb Bridge Fell",
+  "wiki": "Hyatt Regency walkway collapse",
+  "mode": "history",
+  "famous": false,
+  "music": [
+   "dark-forest-theme.mp3",
+   "doubts.mp3"
+  ],
+  "thumb_style": "impact",
+  "thumb_text": "DEADLY FALL",
+  "date": "2026-12-31",
+  "id": "scVy7bmP8cY",
+  "length": 934,
+  "marks": [
+   [
+    0,
+    "Two elevated bridges packed with evening dancers suddenly snap from the ceiling and plunge into the crowded lobby below."
+   ],
+   [
+    10,
+    "One hundred and fourteen people lost their lives in a matter of seconds."
+   ],
+   [
+    18,
+    "Two hundred and sixteen survivors were trapped beneath sixty-four thousand pounds of debris."
+   ],
+   [
+    25,
+    "The entire structure failed at just one-third of the weight it carried."
+   ],
+   [
+    30,
+    "The mystery is why a design so obviously fatal passed through professional hands without anyone noticing the error, and we will uncover why."
+   ],
+   [
+    42,
+    "In Kansas City, Missouri, the sparkling new Hyatt Regency stood as a proud symbol of modern ambition."
+   ],
+   [
+    49,
+    "Its crown jewel was a forty-story atrium where elevated bridges of steel and glass hung like ribbons in the air."
+   ],
+   [
+    57,
+    "The suspended walkways spanned the north and south towers, with the third-floor bridge carefully offset several yards away from the other two."
+   ],
+   [
+    66,
+    "Construction had started in May 1978 during a time of intense economic pressure across the United States."
+   ],
+   [
+    74,
+    "Inflation, high interest rates, and soaring unemployment forced developers to rush every phase of the project."
+   ],
+   [
+    82,
+    "At the center of this immense engineering effort was Jack D. Gillum, a respected structural engineer who headed his own firm."
+   ],
+   [
+    90,
+    "Gillum wanted nothing more than to deliver spectacular landmarks that proved modern design could redefine American architecture."
+   ],
+   [
+    99,
+    "Not since the catastrophic collapse of the Pemberton Mill over one hundred and twenty years earlier had America faced such deadly non-deliberate structural failures."
+   ],
+   [
+    111,
+    "Yet ominous warning signs were already surfacing across the nation's construction industry."
+   ],
+   [
+    117,
+    "Now let us step back to 1978, when the Hartford Civic Center roof suddenly crashed down after heavy snow."
+   ],
+   [
+    125,
+    "Then in 1979, Kansas City's own Kemper Arena suffered a similar catastrophic roof failure during a severe storm."
+   ],
+   [
+    135,
+    "Trouble arrived at the Hyatt site itself when two thousand seven hundred square feet of its atrium roof caved in during construction."
+   ],
+   [
+    148,
+    "Workers hurried to repair the damage and pushed forward, eager to keep the project on track despite growing doubts."
+   ],
+   [
+    157,
+    "On July 1, 1980, the hotel officially opened its doors, dazzling the city with its soaring bridges and luxury hospitality."
+   ],
+   [
+    169,
+    "Yet high above the heads of these guests hung a hidden flaw, buried in the steel connections of the skywalks."
+   ],
+   [
+    177,
+    "The walkways were three separate bridges connecting the north and south towers across the second, third, and fourth floors."
+   ],
+   [
+    186,
+    "Each bridge measured about one hundred and twenty feet in length and carried an immense weight of sixty-four thousand pounds."
+   ],
+   [
+    196,
+    "A box girder is simply a hollow beam formed by welding two channel-shaped steel plates face-to-face."
+   ],
+   [
+    202,
+    "Each cross-beam was made of two eight-inch C-channel steel strips, welded together lengthwise leaving a hollow cavity through their center."
+   ],
+   [
+    212,
+    "In Jack Gillum's original blueprint, long continuous steel rods were supposed to drop directly from the roof through both walkways."
+   ],
+   [
+    219,
+    "This original plan met only sixty percent of the building code's minimum safety strength, but it was never built."
+   ],
+   [
+    227,
+    "The steel supplier, Havens Steel Company, realized threading a forty-foot continuous rod would be difficult and risk damage."
+   ],
+   [
+    237,
+    "Havens proposed replacing each continuous rod with two separate rods: one from ceiling to fourth floor, and another from fourth floor to second."
+   ],
+   [
+    247,
+    "Gillum's team knew this was a departure from their plans, and that any structural change required careful mathematical verification. Would you halt the project to recalculate the structural load, or would you trust the fabricator's suggestion over the phone?"
+   ],
+   [
+    263,
+    "Engineer Daniel Duncan at Gillum and Associates approved Havens Steel's proposed change over the telephone without running a single calculation."
+   ],
+   [
+    273,
+    "By splitting the rods, the weight of the lower walkway was now transferred directly onto the fourth-floor beams, doubling the load."
+   ],
+   [
+    284,
+    "To make matters worse, the hanger bolts were placed right through the weakest point: the welded center seam of the box beams."
+   ],
+   [
+    293,
+    "On site, construction workers noticed the beams bending under loads, but they simply rerouted their wheelbarrows rather than reporting it."
+   ],
+   [
+    304,
+    "You may wonder why no one spoke up during inspections, but each team assumed someone else had already verified the math."
+   ],
+   [
+    315,
+    "Months went by, and the hotel settled into a glamorous routine of conventions, dining, and parties."
+   ],
+   [
+    321,
+    "By the summer of 1981, Hyatt had made Friday after-work tea dances a famous tradition in Kansas City."
+   ],
+   [
+    330,
+    "On the evening of Friday, July 17, 1981, about sixteen hundred people filled the hotel's soaring atrium."
+   ],
+   [
+    340,
+    "Around seven in the evening, approximately forty guests gathered on the second-floor bridge to look down at the dance."
+   ],
+   [
+    347,
+    "Directly above them, on the fourth-floor walkway, between sixteen and twenty more people gathered to watch the music."
+   ],
+   [
+    354,
+    "Spectators leaned against the bridge railings to listen to the lively swing music echoing upward from the packed dance floor below."
+   ],
+   [
+    363,
+    "At roughly 7:05 p.m., a series of loud popping noises echoed through the atrium, followed by a violent metallic crack."
+   ],
+   [
+    373,
+    "The fourth-floor walkway dropped several inches, paused momentarily in mid-air, and then gave way completely."
+   ],
+   [
+    381,
+    "The upper bridge slammed directly into the second-floor bridge beneath it, crushing it under sheer momentum."
+   ],
+   [
+    388,
+    "Both massive walkways plummeted to the ground, smashing straight into the tea dance on the lobby floor."
+   ],
+   [
+    395,
+    "High above on the forty-second floor, diners at the revolving restaurant reported feeling what felt like an explosion."
+   ],
+   [
+    402,
+    "Down in the lobby, complete silence descended for a few terrible seconds, followed by cries for help in the dark."
+   ],
+   [
+    412,
+    "Hotel staff cut the main electrical power immediately to prevent deadly fires, plunging the ruins into darkness."
+   ],
+   [
+    422,
+    "Kansas City emergency medical director Joseph Waeckerle arrived quickly and took charge of the desperate rescue."
+   ],
+   [
+    429,
+    "Rescuers turned the hotel driveway and front lawn into an outdoor triage zone, while converting an exhibition hall into a makeshift morgue."
+   ],
+   [
+    438,
+    "Standard fire department jacks were completely unable to lift the massive slabs of reinforced concrete."
+   ],
+   [
+    444,
+    "A Life Line helicopter pilot looked down at the courtyard and compared the sheer devastation to wartime casualties he witnessed in Vietnam."
+   ],
+   [
+    453,
+    "Officials broadcast an urgent appeal to local industry, asking for heavy equipment to save those trapped alive."
+   ],
+   [
+    460,
+    "Construction companies responded instantly, delivering jackhammers, concrete saws, generators, and heavy cranes to the scene."
+   ],
+   [
+    469,
+    "Crane operators smashed long steel booms directly through the lobby windows to hoist the crushed walkways off survivors."
+   ],
+   [
+    476,
+    "Trapped survivors faced a terrifying new threat when ruptured fire sprinkler pipes began flooding the lobby with water."
+   ],
+   [
+    485,
+    "Rescuers waded through dark freezing water, frantically searching for valves while holding victims' heads above the surface."
+   ],
+   [
+    493,
+    "Surgeons performed desperate emergency amputations among the jagged steel, while medical staff administered morphine to ease the suffering of those trapped deep inside."
+   ],
+   [
+    501,
+    "One survivor, Mark Williams, spent more than nine agonizing hours pinned under the lower bridge with both legs dislocated."
+   ],
+   [
+    509,
+    "Williams nearly drowned in the rising water before workers finally managed to cut the main water line and free him."
+   ],
+   [
+    516,
+    "The entire rescue operation lasted fourteen relentless hours until the final living survivor was brought to safety."
+   ],
+   [
+    524,
+    "If you believe the extraordinary courage of these first responders and volunteers should always be remembered, leave a like on this video."
+   ],
+   [
+    531,
+    "Deputy Fire Chief Arnett Williams noted that hundreds of citizens loaned expensive machinery and never once asked for money."
+   ],
+   [
+    543,
+    "Local blood banks saw hundreds of Kansas City residents lining up through the night to donate blood for the critically wounded survivors."
+   ],
+   [
+    551,
+    "As the injured filled local hospitals, the Kansas City Star immediately hired architectural engineer Wayne G. Lischka to investigate."
+   ],
+   [
+    561,
+    "Remember the question we posed at the start: why did this simple design error slip past every licensed professional?"
+   ],
+   [
+    569,
+    "Lischka quickly discovered that the skywalks hanging on the night of the collapse were not the ones originally designed."
+   ],
+   [
+    577,
+    "Edward Pfrang, lead investigator for the National Bureau of Standards, arrived to conduct a rigorous forensic analysis."
+   ],
+   [
+    585,
+    "Lischka joined forces with national engineering firm Simpson, Gumpertz, and Heger, launching an exhaustive inquiry alongside Jackson County and the state attorney general."
+   ],
+   [
+    595,
+    "Investigators had to secure a court order just to retrieve the collapsed bridge parts from storage for scientific testing."
+   ],
+   [
+    603,
+    "At Lehigh University, researchers subjected exact replicas of the box beams to crushing loads inside specialized hydraulic presses."
+   ],
+   [
+    611,
+    "The tests confirmed that the revised design could barely support thirty percent of the minimum load required by Kansas City code."
+   ],
+   [
+    619,
+    "Edward Pfrang concluded that the walkways had only minimal strength to hold their own dead weight, even without any people on them."
+   ],
+   [
+    627,
+    "The failure occurred when the upper box beam split along its weld, allowing the retaining nut to slip right through the gap."
+   ],
+   [
+    635,
+    "Photographs of the wreckage revealed catastrophic deformation in the box beams, which had split apart along the longitudinal weld during the progressive failure."
+   ],
+   [
+    644,
+    "Jack Gillum later admitted that the design flaw was so basic that any first-year engineering student could have calculated it."
+   ],
+   [
+    652,
+    "Pfrang famously described the entire Hyatt project as a neglectful corporate culture where everyone wanted to walk away from responsibility."
+   ],
+   [
+    663,
+    "The drawings prepared by Gillum's firm were merely preliminary sketches, but the fabricator treated them as finished construction plans."
+   ],
+   [
+    673,
+    "The state licensing board launched formal proceedings against Jack Gillum and his firm for gross negligence and misconduct."
+   ],
+   [
+    681,
+    "The engineers were acquitted of all criminal charges, but the licensing board found them guilty of gross negligence and unprofessional conduct."
+   ],
+   [
+    690,
+    "Jack D. Gillum and Associates lost its engineering licenses across Missouri, Kansas, and Texas, and was expelled from the ASCE."
+   ],
+   [
+    698,
+    "State investigators also examined the overhead atrium walkways in St. Louis's Wainwright Building, also designed by Gillum, but found them structurally sound."
+   ],
+   [
+    707,
+    "Meanwhile, the hotel atrium was redesigned, the upper walkways were permanently removed, and the building reopened on October 1, 1981."
+   ],
+   [
+    717,
+    "More than three hundred lawsuits sought three billion dollars in damages, resulting in over one hundred and forty million dollars paid to victims."
+   ],
+   [
+    730,
+    "Crown Center Corporation settled a class-action lawsuit for ten million dollars, dedicating six and a half million to civic charities as a healing gesture."
+   ],
+   [
+    740,
+    "The single largest payout was twelve million dollars, awarded to support a victim who required permanent, full-time medical care."
+   ],
+   [
+    748,
+    "Every hotel occupant present that night was offered one thousand dollars without condition, and thirteen hundred guests accepted the payment."
+   ],
+   [
+    756,
+    "The Kansas City Star won a Pulitzer Prize in 1982 for its sixteen months of fearless investigative reporting into the disaster."
+   ],
+   [
+    765,
+    "The intense blame-seeking emotionally tore Kansas City apart, creating deep civic vendettas against local newspapers, lawyers, and corporate leaders."
+   ],
+   [
+    774,
+    "Five years later, the local rock band The Rainmakers wrote a song about the disaster, questioning how such an error went unpunished."
+   ],
+   [
+    781,
+    "The song compared the skywalk failure to the Apollo space disasters, mourning how corporate systems blamed the tools while letting decision-makers walk free."
+   ],
+   [
+    795,
+    "The disaster fundamentally transformed American civil engineering, forcing new national standards that hold structural engineers legally accountable for all fabrication shop drawings."
+   ],
+   [
+    807,
+    "In Kansas City, the codes administration became an independent department, doubling its staff and assigning a single engineer to oversee every building comprehensively."
+   ],
+   [
+    817,
+    "Some argue the tragedy was purely Jack Gillum's personal failure to verify the blueprints. Others insist it was the inevitable breakdown of a fast-tracked corporate system where responsibility was splintered. Which of these two views do you find more convincing? Tell us in the comments below."
+   ],
+   [
+    833,
+    "Weighing the evidence, both arguments carry undeniable truth."
+   ],
+   [
+    838,
+    "Gillum's firm stamped drawings they never calculated, yet the intense economic pressure and lack of municipal oversight created the conditions for catastrophe."
+   ],
+   [
+    847,
+    "What this disaster teaches us is that when a single person assumes someone else has checked the math, safety quietly collapses long before the steel does."
+   ],
+   [
+    856,
+    "The hotel still operates today under the Sheraton brand, its atrium reinforced and secure, though the tea dances were never held again."
+   ],
+   [
+    864,
+    "A five-million-dollar reconstruction in 1983 replaced the walkways with columns, earning praise from city officials as possibly the safest building in the country."
+   ],
+   [
+    873,
+    "Today, we have answered the promise from the start: the fatal change went unnoticed because of assumptions, rushed deadlines, and a disastrous five-minute phone call."
+   ],
+   [
+    882,
+    "Until the tragic collapse of the World Trade Center twenty years later, the Hyatt disaster remained the second deadliest structural failure in American history."
+   ],
+   [
+    889,
+    "Across the street in Hospital Hill Park, a dedicated memorial was unveiled on November 12, 2015, ensuring the one hundred and fourteen victims are never forgotten."
+   ],
+   [
+    901,
+    "Other Hyatt hotels across the country immediately cancelled their tea dances, ending an era in American hospitality."
+   ],
+   [
+    910,
+    "Thank you for watching this story, and if you value serious examinations of history's deepest mysteries, please subscribe to join our journey."
+   ],
+   [
+    921,
+    "For the rest of his life, Jack Gillum traveled to engineering universities, speaking before quiet auditoriums to ensure future generations never repeat his fatal mistake."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "1W8G1n5VjX0",
+    "title": "The 5-Minute Call That Changed Engineering Forever",
+    "hook": "A Fatal Phone Call"
+   },
+   {
+    "id": "DOLwjumyw5Y",
+    "title": "When 64,000 Pounds Crashed Into the Lobby",
+    "hook": "Seconds Before Collapse"
+   },
+   {
+    "id": "iR97gER9PS0",
+    "title": "A 9-Hour Fight for Life Beneath Concrete",
+    "hook": "Trapped Under Water"
    }
   ]
  }
