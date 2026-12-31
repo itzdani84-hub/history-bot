@@ -5,8 +5,8 @@ import csv, datetime, io
 import requests
 
 # Strict on purpose: a video with few views says more about luck than about the video, so it teaches nothing, neither good nor bad.
-MIN_VIEWS = 200         # a long video below this is ignored
-MIN_SHORT_VIEWS = 300   # a Short below this is ignored
+MIN_VIEWS = 500         # a long video below this is ignored
+MIN_SHORT_VIEWS = 500   # a Short below this is ignored
 MIN_SHOWN = 1000        # a click rate counts only when YouTube showed the thumbnail this often
 MIN_DAYS = 7            # a younger video is still collecting views, so it is not judged yet
 MIN_VIDEOS = 3          # one or two videos are not a pattern: no lesson before this many count
