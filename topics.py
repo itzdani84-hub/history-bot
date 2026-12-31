@@ -218,10 +218,13 @@ def collect(gemini, gemini_search, category, used_text, best):
     return cands
 
 
-def choose(gemini, gemini_search, hist, taken_all, n):
+def choose(gemini, gemini_search, hist, taken_all, n, won=(), brain=None):
     """Returns dict(wiki, source, mode, why, proof). Never returns None: falls back to the bank."""
-    category = CATEGORIES[n % len(CATEGORIES)]
-    print("TOPIC THEME:", category)
+    extra, theme = False, n % len(CATEGORIES)
+    try: import themes; theme, extra = themes.turn(n, list(won))
+    except Exception as e: print("themes take turns as before:", repr(e)[:120])
+    category = CATEGORIES[theme]
+    print("TOPIC THEME:", category, "(extra turn for a winner)" if extra else "")
     taken = {str(t).strip().lower() for t in taken_all if t}
     channel_used = {str(h.get("wiki", "")).strip().lower() for h in hist}
     used_text = sorted(taken)[-120:]
@@ -269,7 +272,13 @@ def choose(gemini, gemini_search, hist, taken_all, n):
     breaking = [c for c in news_c if c["urgency"] >= 9 and c["score"] >= 7]
     if breaking and not recent_news: pick, mode = breaking[0], "news"
     elif n % 3 == 2 and news_c and news_c[0]["score"] >= 6: pick, mode = news_c[0], "news"
-    elif rest: pick, mode = evergreen_pick(rest, hist), "history"
+    elif rest:
+        if extra and brain:                                                 # an extra turn is only real when the story belongs to the winning theme
+            try:
+                few = [c for c in rest if c["score"] >= 7][:15]; kinds = themes.sort_out(brain, [c["wiki"] for c in few])
+                rest = [c for i, c in enumerate(few) if kinds.get(i) == themes.KEYS[theme]] or rest
+            except Exception as e: print("extra turn: best story of all themes instead:", repr(e)[:120])
+        pick, mode = evergreen_pick(rest, hist), "history"
     else: pick, mode = news_c[0], "news"
     print(f"PICKED [{mode}]: {pick['wiki']} | {pick['views']:,} reads/yr | {pick['why']} | {pick['proof']}")
     return {"wiki": pick["wiki"], "source": pick["source"], "mode": mode, "why": pick["why"], "proof": pick["proof"],

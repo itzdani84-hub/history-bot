@@ -17,6 +17,7 @@ ASK = {k: f"one short question to the viewer about this part, {v}, 40 to 85 char
           "The situation must be true to this script. Respectful to victims, nothing about the guilt of real people, not answerable with yes or no, and never the words comment, like, share or tag" for k, v, o, e in (
     ("hi", "in simple Roman Urdu/Hindi (Latin letters)", "ya", "Toofan aa raha ho, aap jahaz par rukte ya kashti mein utar jaate?"),
     ("en", "in simple English", "or", "A storm is coming: would you stay on the ship, or take the small boat?"))}
+WINNERS = []  # themes that get extra turns today (themes.py)
 PLAYLISTS = ["Survival Stories", "Disasters", "Unsolved Mysteries", "Escapes and Heists", "Expeditions", "Wars and Spies", "History"]
 LEGEND_NOTE = {"en": "A legend-style tale. Nothing in it is confirmed, and parts are imagined for storytelling.",
                "hi": "Lok-kahani andaaz ki daastaan. Is ki koi tasdeeq nahi, aur kuch hissay kahani ke liye tasawwur kiye gaye hain."}
@@ -536,8 +537,9 @@ def write_script(hist):
     import topics, seo, learn
     used = [h.get("wiki") for f in Path(".").glob("history_*.json") for h in json.loads(f.read_text())]
     n = len(hist) if os.getenv("UPLOAD", "true") == "true" else random.randrange(1000)
+    won = [k for k in WINNERS]
     if os.getenv("STORY") == "legend": pick = {"wiki": "", "source": "", "mode": "legend"}
-    else: pick = topics.choose(gemini, gemini_search, hist, used, n)
+    else: pick = topics.choose(gemini, gemini_search, hist, used, n, won, seo_brain())
     wiki, source, mode = pick["wiki"], pick["source"], pick["mode"]
     legend = mode == "legend"
     L = LANGS[CHANNEL]
@@ -849,6 +851,10 @@ if __name__ == "__main__":
     except Exception as e: print("Facebook and Instagram numbers skipped:", repr(e)[:120])
     try: import learn; print(learn.status(hist))
     except Exception as e: print("learning status skipped:", repr(e)[:120])
+    try:
+        import themes; themes.label(hist, seo_brain()); found = themes.winners(hist); WINNERS[:] = [k for k, _, _ in found]
+        print("WINNING THEMES:", found or f"none (extra turns start on {themes.START})"); theme_news = themes.news(hist, found)
+    except Exception as e: WINNERS.clear(); theme_news = ""; print("themes skipped:", repr(e)[:120])
     script = write_script(hist)
     if PREVIEW:                                                  # the cold open, the title card, a little of the story, and up to 2 later scenes that show the graphics
         later = script["scenes"][9:]
@@ -891,7 +897,7 @@ if __name__ == "__main__":
     if up:
         vid = upload(script)
         hist.append({"title": script["title"], "wiki": script["wiki"], "mode": script["mode"], "famous": script.get("famous"), "music": audio.USED[:], "thumb_style": script.get("thumb_style"), "thumb_text": script.get("thumb_text"),
-                     "date": datetime.date.today().isoformat(), "id": vid, "length": round(total),
+                     "date": datetime.date.today().isoformat(), "id": vid, "length": round(total), **({"winners": WINNERS[:]} if WINNERS else {}),
                      "marks": [(round(s["start"]), s["say"]) for s in sc]})
         for h in hist[:-30]: h.pop("marks", None)
         save_history(hist)                                       # saved at once: a later problem cannot repeat this story
@@ -926,4 +932,5 @@ if __name__ == "__main__":
     if vid and not script.get("thumb_ok"): msg += "\n⚠️ YouTube refused the thumbnail. Check youtube.com/verify, then set it by hand."
     if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
     if shared: msg += "\n\n" + "\n".join(shared)
+    if theme_news and up: tg.send(theme_news)
     tg.send_all(msg, script, made, OUT, CHANNEL)
