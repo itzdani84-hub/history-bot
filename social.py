@@ -253,9 +253,9 @@ def instagram_file(path, width):
     return out
 
 
-def instagram_upload(user, auth, path, caption):
+def instagram_upload(user, auth, path, caption, kind="REELS"):
     """Sends one copy. Returns its id once Instagram has it ready. Nothing is posted here, so trying again is safe."""
-    box = check(requests.post(f"{GRAPH}/{user}/media", headers=auth, timeout=60, data={"media_type": "REELS", "upload_type": "resumable", "caption": caption}))
+    box = check(requests.post(f"{GRAPH}/{user}/media", headers=auth, timeout=60, data={"media_type": kind, "upload_type": "resumable", **({"caption": caption} if caption else {})}))
     with open(path, "rb") as f:
         sent = requests.post(box["uri"], data=f, timeout=900, headers={**auth, "offset": "0", "file_size": str(os.path.getsize(path))})
     # Instagram answers "ProcessingFailedError" when it needs more than about 30 seconds, yet sometimes finishes just after.
@@ -294,6 +294,37 @@ def instagram_reel(user, token, path, caption):
     raise RuntimeError(f"Instagram refused every copy: {problem}")
 
 
+# ---------- Stories: every Short is also a Story for 24 hours, on Facebook and on Instagram ----------
+def facebook_story(page, token, path):
+    """A Page Story. Facebook cannot schedule these, so this runs at the Short's time. The last step is sent once, so nothing is posted twice."""
+    s = check(requests.post(f"{GRAPH}/{page}/video_stories", data={"upload_phase": "start", "access_token": token}, timeout=60))
+    with open(path, "rb") as f:
+        check(requests.post(s["upload_url"], data=f, timeout=900, headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(Path(path).stat().st_size)}))
+    r = check(requests.post(f"{GRAPH}/{page}/video_stories", data={"upload_phase": "finish", "video_id": s["video_id"], "access_token": token}, timeout=120))
+    if r.get("success") is False: raise RuntimeError(f"not accepted: {str(r)[:150]}")
+
+
+def instagram_story(user, token, path):
+    auth, problem = {"Authorization": f"OAuth {token}"}, None
+    for width in (1080, 720, 540):
+        try: box = instagram_upload(user, auth, instagram_file(path, width), "", "STORIES")
+        except Exception as e: problem = str(e)[:200]; print(f"instagram story: copy {width} wide not accepted:", problem, flush=True); continue
+        return instagram_publish(user, auth, box)
+    raise RuntimeError(f"Instagram refused every copy: {problem}")
+
+
+def stories(channel, path):
+    """Returns one line for each place. A Story that fails is only reported: it never stops or repeats a post."""
+    page, token, ig = keys(channel)
+    lines = []
+    for name, wanted, job in (("Facebook", page, lambda: facebook_story(page, token, path)), ("Instagram", ig, lambda: instagram_story(ig, token, path))):
+        if not (wanted and token): continue
+        try: job(); lines.append(f"✅ {name} Story: posted")
+        except Exception as e: lines.append(f"❌ {name} Story: FAILED {str(e)[:200]}")
+        print(lines[-1], flush=True)
+    return lines
+
+
 def fetch(run):
     folder = Path("dl") / run
     if not folder.exists():
@@ -303,7 +334,7 @@ def fetch(run):
 
 def post_due():
     import tg
-    failed, posted = [], set()
+    failed, posted, told = [], set(), []
     for f, data, item in pending():
         if data["channel"] in posted: continue                 # never two at once on one account
         _, token, ig = keys(data["channel"])
@@ -324,6 +355,10 @@ def post_due():
                 d["shorts"][n]["instagram"] = number
             remember(data["channel"], data["run"], add)
         tg.send(news)                                          # after saving: a slow Telegram can never cause a second post
+        if item.get("done") == "posted": told.append((data["channel"], path))
+    for channel, path in told:                                 # last, so that a Story can never hold up a post
+        lines = stories(channel, path)
+        if lines: tg.send(f"Stories ({channel})\n" + "\n".join(lines))
     for f in QUEUE.glob("*.json"):
         if all(i.get("done") for i in json.loads(f.read_text())["items"]): f.unlink()
     if failed: sys.exit("Instagram failed: " + "; ".join(failed))

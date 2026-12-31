@@ -21,8 +21,11 @@ jobs:
         run: pip install requests imageio-ffmpeg
       - if: steps.q.outputs.work == 'yes'
         run: python social.py
+        timeout-minutes: 23        # what was posted is always saved below, so nothing is posted twice
         env:
           GH_TOKEN: ${{ github.token }}
+          FB_PAGE_ID_HI: ${{ secrets.FB_PAGE_ID_HI }}
+          FB_PAGE_ID_EN: ${{ secrets.FB_PAGE_ID_EN }}
           FB_PAGE_TOKEN_HI: ${{ secrets.FB_PAGE_TOKEN_HI }}
           IG_USER_ID_HI: ${{ secrets.IG_USER_ID_HI }}
           FB_PAGE_TOKEN_EN: ${{ secrets.FB_PAGE_TOKEN_EN }}

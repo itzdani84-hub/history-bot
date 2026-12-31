@@ -187,6 +187,9 @@ Return JSON: {{"options": [{{"title": "...", "thumb_text": "...", "score": 1}}],
 
 
 def clean_text(s):
+    """Without forbidden lines, and without the labels an AI sometimes copies along ("TITLE: ..." goes, "DESCRIPTION:" loses only the label)."""
+    s = re.sub(r"(?im)^[ \t*#]*(?:title|tags|hashtags)[ \t*]*:.*(?:\n|$)", "", s or "")
+    s = re.sub(r"(?im)^[ \t*#]*description[ \t*]*:[ \t*]*", "", s)
     return "\n".join(l for l in (s or "").splitlines() if not BAD.search(l)).strip()
 
 
