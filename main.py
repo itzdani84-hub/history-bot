@@ -769,6 +769,7 @@ def learn_from_results(hist):
     try:
         curves = learn.retention(youtube("youtubeAnalytics", "v2"), hist)
         learn.reasons(gemini, hist, curves)
+        learn.reactions(youtube("youtubeAnalytics", "v2"), hist)
         import keywords
         keywords.found_us(youtube("youtubeAnalytics", "v2"), CHANNEL)
         keywords.daily(CHANNEL)                                   # fresh searches every day
