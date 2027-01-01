@@ -444,7 +444,8 @@
   ],
   "views": 5,
   "ctr": 0.5,
-  "shown": 4
+  "shown": 4,
+  "theme": "survival"
  },
  {
   "title": "Southern Airways Flight 932: The Fatal 1970 Descent",
@@ -891,7 +892,7 @@
     "id": "lNaKQgXGYEw",
     "title": "The Final Seconds of Flight 932",
     "hook": "The Deadliest Sports Tragedy",
-    "views": 6,
+    "views": 12,
     "length": 40
    },
    {
@@ -909,9 +910,10 @@
     "length": 52
    }
   ],
-  "views": 3,
+  "views": 4,
   "ctr": 0.0,
-  "shown": 7
+  "shown": 9,
+  "theme": "disasters"
  },
  {
   "title": "Dyatlov Pass Incident: What Killed the 9 Hikers in 1959?",
@@ -1354,7 +1356,8 @@
   ],
   "views": 0,
   "ctr": 0.0,
-  "shown": 45
+  "shown": 52,
+  "theme": "mysteries"
  },
  {
   "title": "Baker Street Robbery 1971: The Tunnel Heist Recorded Live",
@@ -1827,13 +1830,14 @@
     "id": "ChKbnzYf4fI",
     "title": "Why Are the Baker Street Files Locked?",
     "hook": "Sealed Until 2071",
-    "views": 10,
+    "views": 13,
     "length": 50
    }
   ],
-  "views": 5,
-  "ctr": 0.0222,
-  "shown": 135
+  "views": 7,
+  "ctr": 0.0211,
+  "shown": 142,
+  "theme": "escapes"
  },
  {
   "title": "Challenger Disaster 1986: The Fatal Warning NASA Ignored",
@@ -2328,14 +2332,14 @@
     "id": "3Sx1cQkcByc",
     "title": "The Fatal Seconds of Space Shuttle Challenger",
     "hook": "The Warning NASA Ignored",
-    "views": 1254,
+    "views": 1270,
     "length": 31
    },
    {
     "id": "CUe8MWA3prE",
     "title": "Engineers Tried to Stop the Challenger Launch",
     "hook": "The Midnight Teleconference",
-    "views": 5,
+    "views": 6,
     "length": 56
    },
    {
@@ -2351,8 +2355,9 @@
    "views": 1379,
    "read": "2026-12-30"
   },
-  "ctr": 0.0274,
-  "shown": 73
+  "ctr": 0.0338,
+  "shown": 207,
+  "theme": "engineering failures"
  },
  {
   "title": "Bay of Pigs Invasion 1961: Why the CIA Plot Failed",
@@ -2755,7 +2760,7 @@
     "id": "FVKIkguw6CY",
     "title": "When Disguised Bombers Attacked Cuba",
     "hook": "The deceptive air strike revealed",
-    "views": 7,
+    "views": 15,
     "length": 58,
     "instagram": {
      "views": 13,
@@ -2767,23 +2772,26 @@
     "id": "xa2jMqgXDkw",
     "title": "Disaster at the Bay of Pigs",
     "hook": "The landing falls into chaos",
-    "views": 4,
+    "views": 8,
     "length": 50
    },
    {
     "id": "xInIPdf3t8s",
     "title": "How Brigade 2506 Was Defeated",
     "hook": "The final hours on the sand",
-    "views": 0,
+    "views": 46,
     "length": 53
    }
   ],
-  "views": 18,
+  "views": 26,
   "facebook": {
    "views": 230,
    "watched_pct": 1.6,
    "read": "2026-12-31"
-  }
+  },
+  "ctr": 0.0365,
+  "shown": 219,
+  "theme": "wars and spies"
  },
  {
   "title": "Hyatt Regency Walkway Collapse 1981: How 64,000 lb Bridge Fell",
@@ -3221,17 +3229,471 @@
    {
     "id": "1W8G1n5VjX0",
     "title": "The 5-Minute Call That Changed Engineering Forever",
-    "hook": "A Fatal Phone Call"
+    "hook": "A Fatal Phone Call",
+    "views": 0,
+    "length": 48,
+    "instagram": {
+     "views": 16,
+     "watched_pct": 13.5,
+     "likes": 0,
+     "comments": 0,
+     "shares": 0,
+     "saves": 0,
+     "skipped_pct": 76.9,
+     "read": "2027-01-01"
+    }
    },
    {
     "id": "DOLwjumyw5Y",
     "title": "When 64,000 Pounds Crashed Into the Lobby",
-    "hook": "Seconds Before Collapse"
+    "hook": "Seconds Before Collapse",
+    "views": 105,
+    "length": 48
    },
    {
     "id": "iR97gER9PS0",
     "title": "A 9-Hour Fight for Life Beneath Concrete",
-    "hook": "Trapped Under Water"
+    "hook": "Trapped Under Water",
+    "views": 0,
+    "length": 48
+   }
+  ],
+  "views": 0,
+  "facebook": {
+   "views": 325,
+   "watched_pct": 0.4,
+   "likes": 1,
+   "followers": 2,
+   "comments": 0,
+   "left_at_30s": 7,
+   "drop_line": "Gillum wanted nothing more than to deliver spectacular landmarks that proved modern design could redefine American architecture.",
+   "read": "2027-01-01"
+  },
+  "theme": "engineering failures"
+ },
+ {
+  "title": "Late Bronze Age Collapse Explained: Why Empires Fell in 1200 BC",
+  "wiki": "Late Bronze Age collapse",
+  "mode": "history",
+  "famous": true,
+  "music": [
+   "pondering-the-cosmos.mp3",
+   "new-sunrise.mp3"
+  ],
+  "thumb_style": "impact",
+  "thumb_text": "EMPIRES FALL",
+  "date": "2027-01-01",
+  "id": "MyFMLPztHxo",
+  "length": 1003,
+  "marks": [
+   [
+    0,
+    "Black smoke rises over the royal palace as enemy ships enter the harbor."
+   ],
+   [
+    6,
+    "In just a few decades, almost every major eastern Mediterranean empire vanished."
+   ],
+   [
+    13,
+    "Ancient cities across thousands of miles were burned and abandoned forever."
+   ],
+   [
+    19,
+    "Decades of peaceful global commerce suddenly shattered into four centuries of darkness."
+   ],
+   [
+    26,
+    "Yet modern excavations reveal that more than half of these supposed destructions never actually happened, and we will find out why."
+   ],
+   [
+    36,
+    "Three thousand two hundred years ago, the Syrian coastal city of Ugarit was one of the wealthiest ports in the known world."
+   ],
+   [
+    44,
+    "In its royal palace lived King Ammurapi, a young ruler who wanted nothing more than to protect his bustling markets and keep his people fed."
+   ],
+   [
+    54,
+    "Ugarit sat at the crossroads of three continents, linking the mighty pharaohs of Egypt to the king of the Hittites in Anatolia."
+   ],
+   [
+    62,
+    "To understand how this world functioned, one must understand what historians call the palace economy."
+   ],
+   [
+    69,
+    "A palace economy is a system where all wealth, metals, and harvests are gathered by royal officials before being redistributed according to the sovereign's plan."
+   ],
+   [
+    79,
+    "This intricate web made every kingdom dependent on the survival of its neighbors, exposing entire civilizations to distant shocks."
+   ],
+   [
+    88,
+    "Across these sea lanes, ships carried Cypriot copper, Lebanese timber, Aegean pottery, and luxury goods, binding distant royal courts into a single fragile economy."
+   ],
+   [
+    100,
+    "Now let us go back to eighteen seventeen, when German historian Arnold Heeren first tried to explain why this golden age ended."
+   ],
+   [
+    108,
+    "Heeren noticed that Greek prehistory seemed to stop around twelve hundred BC, right about the time the nineteenth dynasty of Egypt faded."
+   ],
+   [
+    117,
+    "For over a century, scholars assumed that international trade broke apart everywhere all at once during that single crisis year."
+   ],
+   [
+    125,
+    "Yet modern archaeologist Jesse Millek discovered that trade in Cypriot pottery had actually ceased by thirteen hundred BC, and Mycenaean pottery by twelve fifty BC."
+   ],
+   [
+    141,
+    "The breakdown in ceramic trade happened decades before any city fell, proving that long-term erosion had started far earlier."
+   ],
+   [
+    149,
+    "King Ammurapi inherited a realm that looked glittering on the surface, but whose foundations were quietly turning to dust."
+   ],
+   [
+    160,
+    "Deep beneath the earth, nature itself began to strike the great palaces of the Aegean."
+   ],
+   [
+    169,
+    "In Greece, the royal palace of Thebes was sacked repeatedly between thirteen hundred and twelve hundred BC before burning completely to the ground."
+   ],
+   [
+    180,
+    "In twelve fifty BC, an earthquake violently crushed buildings in Mycenae, leaving victims buried beneath collapsed stone walls."
+   ],
+   [
+    190,
+    "Fifty years later, around twelve hundred BC, another powerful quake shattered much of Tiryns, toppling its royal palace."
+   ],
+   [
+    200,
+    "Yet as historian Guy Middleton notes, physical destruction cannot fully explain the collapse, because the people of Tiryns stayed and attempted to rebuild."
+   ],
+   [
+    211,
+    "You may be wondering why an earthquake would cause an entire civilization to fall, when cities rebuild after disasters all the time."
+   ],
+   [
+    220,
+    "The truth is that earthquakes were only a trigger; the real killer was a devastating change in the sky above."
+   ],
+   [
+    230,
+    "Atlantic storm tracks shifted north of the Alps, starving the eastern Mediterranean of midwinter rain and causing tree cover to dwindle."
+   ],
+   [
+    238,
+    "Tree-ring measurements from Anatolian junipers reveal a brutal, continuous drought striking the region between eleven ninety-eight and eleven ninety-six BC."
+   ],
+   [
+    249,
+    "In the Dead Sea basin, groundwater levels plummeted by more than fifty meters as mountain rainfall dried to a trickle."
+   ],
+   [
+    257,
+    "In Anatolia, the great Hittite Empire was already fragmenting under the relentless strain of crop failure, civil war, and plague."
+   ],
+   [
+    267,
+    "Their capital, Hattusa, was burned around this time, though evidence suggests its royal court had already fled and abandoned the city."
+   ],
+   [
+    277,
+    "At Karaoğlan near modern Ankara, the settlement was torched so quickly that corpses were left unburied in the streets."
+   ],
+   [
+    289,
+    "As Anatolian settlements like Kaymakçı were abandoned, migrating Phrygian tribes crossed the Bosporus and Caucasus mountains, moving into the fracturing Hittite realm."
+   ],
+   [
+    302,
+    "Up to ninety percent of small farming settlements across the Peloponnese of Greece were abandoned as people fled food shortages."
+   ],
+   [
+    311,
+    "On Cyprus, the fortified outpost of Maa Palaeokastro was burned by unknown raiders, while towns like Pyla Kokkinokremmos were abandoned without any violence."
+   ],
+   [
+    323,
+    "Athens survived, but its terrified citizens retreated toward the fortified Acropolis and dug a secret, protected tunnel down to groundwater."
+   ],
+   [
+    334,
+    "Meanwhile, far across the water in Ugarit, King Ammurapi received an urgent royal command from his Hittite overlord, Suppiluliuma the Second."
+   ],
+   [
+    345,
+    "The Hittites were fighting for their lives against invaders in the north, and they demanded that Ammurapi send his entire army and navy to help them."
+   ],
+   [
+    356,
+    "At that very moment, strange and aggressive warships had been sighted prowling off the coast of Anatolia and Cyprus."
+   ],
+   [
+    365,
+    "Ammurapi knew that disobeying his imperial overlord meant treason, but obeying meant stripping his own homeland completely defenseless."
+   ],
+   [
+    375,
+    "If mysterious raiders were already circling your shores, would you obey your imperial master and march your army away, or defy the empire to guard your own city?"
+   ],
+   [
+    388,
+    "Ammurapi chose obedience: he dispatched his chariots into central Anatolia and sent his naval fleet to the distant coast of Lukka."
+   ],
+   [
+    398,
+    "Ugarit was left completely empty of warriors, defended only by aging gatekeepers and townspeople."
+   ],
+   [
+    405,
+    "Soon, a desperate message arrived from the king of Alasiya on Cyprus, begging Ugarit for naval assistance."
+   ],
+   [
+    411,
+    "Along the desert borderlands of Canaan, wandering Shasu nomads ambushed royal supply convoys, threatening the vital trade highway known as the Way of Horus."
+   ],
+   [
+    423,
+    "If you believe the forgotten leaders who faced these impossible crises deserve to be remembered, leave a like on this video."
+   ],
+   [
+    434,
+    "Ammurapi took a stylus and pressed his reply into wet clay, creating letter RS eighteen point one forty-seven."
+   ],
+   [
+    444,
+    "He wrote: My father, behold, the enemy's ships came here; my cities were burned, and they did evil things in my country."
+   ],
+   [
+    452,
+    "Ammurapi cried out that all his troops were far away in the land of Hatti, and all his ships were in Lukka, leaving the country abandoned to itself."
+   ],
+   [
+    461,
+    "Just seven enemy ships had arrived, but against an undefended coast, those seven ships inflicted catastrophic destruction."
+   ],
+   [
+    470,
+    "A strange reply came from Eshuwara, senior governor of Cyprus, warning that the attackers were actually men from Ammurapi's own region operating their own rogue ships."
+   ],
+   [
+    481,
+    "The ruler of nearby Carchemish sent relief soldiers to assist, but by the time they marched through the hills, it was already too late."
+   ],
+   [
+    490,
+    "In the city's residential quarters, a furious battle raged through narrow stone alleys."
+   ],
+   [
+    495,
+    "Archaeologists uncovered thirty-two bronze arrowheads scattered throughout the southern quarter, twelve of them lying directly in the open streets."
+   ],
+   [
+    504,
+    "Beside the fallen buildings of Ugarit, excavators uncovered lance heads, four javelin points, five bronze daggers, and shattered pieces of warrior armor."
+   ],
+   [
+    515,
+    "Twenty-five more arrowheads were found scattered around the city center, proving that Ugarit fell to an armed assault, not an earthquake."
+   ],
+   [
+    522,
+    "A final letter sent from the ruined city read: Our food in the threshing floors is sacked, the vineyards are destroyed, our city is sacked!"
+   ],
+   [
+    533,
+    "The conflagration was so intense that it baked the unfinished clay tablets inside the palace kilns, permanently preserving Ammurapi's final desperate words."
+   ],
+   [
+    543,
+    "Because an Egyptian sword bearing Pharaoh Merneptah's cartouche was found in the ash, historians date Ugarit's fall to between eleven ninety and eleven seventy-eight BC."
+   ],
+   [
+    553,
+    "King Ammurapi was never heard from again, and the glittering city of Ugarit was completely abandoned, never to be rebuilt."
+   ],
+   [
+    565,
+    "Further south, the fortified Egyptian garrison at Aphek was smashed by warfare, and the great timber gate at Jaffa was burned to ashes."
+   ],
+   [
+    576,
+    "Across the Euphrates at Emar, attackers burned only the temples and palaces, while residential houses were left completely untouched and empty."
+   ],
+   [
+    587,
+    "Yet at Pylos in Greece around eleven eighty BC, intense fires consumed the palace shortly after clay tablets recorded coastguards watching the sea."
+   ],
+   [
+    598,
+    "Scholar Eric Cline points out that the tablets never name the threat, but historian Nancy Demand argues seaborne raids shattered vital food imports."
+   ],
+   [
+    608,
+    "While Greece and Anatolia collapsed, Egypt prepared for a battle that would decide its survival."
+   ],
+   [
+    616,
+    "In eleven seventy-eight BC, Pharaoh Ramesses the Third faced a massive coalition of invaders known as the Sea Peoples in the Nile Delta."
+   ],
+   [
+    627,
+    "Years earlier, Pharaoh Merneptah erected a towering granite stele boasting that he had repelled Libyan invaders and crushed widespread rebellions throughout southern Canaan."
+   ],
+   [
+    639,
+    "Ramesses triumphed, boasting that no land could stand before his arms, but the catastrophic military expenses nearly bankrupted the Egyptian treasury."
+   ],
+   [
+    648,
+    "Over the next century, Egypt withdrew completely from the southern Levant, abandoning garrisons like Deir al-Balah and Ashkelon without any violent destruction."
+   ],
+   [
+    659,
+    "Philistines settled the coast from Gaza to Joppa, while the Canaanite city-states of Byblos, Tyre, and Sidon flourished as independent Phoenician trading hubs."
+   ],
+   [
+    670,
+    "On Cyprus, cities like Kition and Paphos did not burn; instead, they expanded and prospered throughout the twelfth century BC."
+   ],
+   [
+    679,
+    "Even more astonishing, archaeometallurgical testing reveals that international trade in tin from Central Asia and lead from Sardinia never stopped after twelve hundred BC."
+   ],
+   [
+    691,
+    "Meanwhile, the Middle Assyrian Empire remained rock-solid, maintaining its powerful standing army, royal archives, and administrative bureaucracy throughout the crisis."
+   ],
+   [
+    705,
+    "Assyria had already destroyed the Mitanni Empire and annexed vast Hittite territories, controlling an empire that stretched from the Caucasus to the Persian Gulf."
+   ],
+   [
+    717,
+    "Under King Tiglath-Pileser the First, Assyrian armies repelled invading Aramean and Phrygian tribes, expanding their territory as far as the Mediterranean coast."
+   ],
+   [
+    730,
+    "Only after the death of Ashur-bel-kala in ten fifty-six BC did Assyria withdraw to its natural heartland, where its monarchy survived completely intact."
+   ],
+   [
+    741,
+    "Babylonia, in contrast, fell into disarray, sacked by the Elamites before being overwhelmed by migrating Aramean and Chaldean tribes."
+   ],
+   [
+    752,
+    "For decades, historians accepted the dramatic idea that almost every city between Pylos and Gaza was burned to the ground."
+   ],
+   [
+    764,
+    "Robert Drews famously asserted that within forty to fifty years, almost every significant eastern Mediterranean city was destroyed, many never to be occupied again."
+   ],
+   [
+    774,
+    "Jesse Millek re-examined all one hundred forty-eight sites in the literature and found that ninety-four of them—sixty-one percent—had no real evidence of destruction around twelve hundred BC."
+   ],
+   [
+    785,
+    "Major cities like Byblos, Tyre, Sidon, Aleppo, Carchemish, and Athens showed unbroken continuity, with no catastrophic ash layers at all."
+   ],
+   [
+    798,
+    "At Deir Alla in the Jordan Valley, collapsed clay walls show the settlement was shattered by an earthquake decades later, around eleven fifty BC."
+   ],
+   [
+    808,
+    "Even in Jerusalem, archaeologist Ann Killebrew revealed that the settlement remained a tiny, unfortified village throughout the period, making it impossible to suffer a dramatic collapse."
+   ],
+   [
+    820,
+    "At Lachish, a single burnt house was simply an accidental kitchen fire beside two baking ovens, after which the city was rebuilt more lavishly than before."
+   ],
+   [
+    835,
+    "What caused the true collapses that did occur? Some researchers point to environmental disaster, while others point to military technology."
+   ],
+   [
+    847,
+    "On one side is the climate hypothesis: a prolonged drought, sea cooling of three to four degrees, and the massive Hekla three volcanic eruption in Iceland created decades of famine."
+   ],
+   [
+    860,
+    "On the other side is the military and systems theory: massed infantry using newly invented cut-and-thrust swords swarmed and cut down the elite chariot armies of the ruling class."
+   ],
+   [
+    874,
+    "Ancient human remains reveal deadly outbreaks of dysentery, smallpox, and an extinct strain of bubonic plague carried across the Mediterranean by migrating groups."
+   ],
+   [
+    884,
+    "Was this collapse driven by climate-induced famine, or did military revolutions and systemic over-centralization tear these kingdoms apart? Write in the comments which explanation you find more convincing."
+   ],
+   [
+    898,
+    "When we weigh the evidence honestly, neither single explanation works on its own."
+   ],
+   [
+    904,
+    "Against the pure drought model, recent botanical studies from Syria show that ancient crops experienced no widespread water stress during the transition."
+   ],
+   [
+    913,
+    "And against the universal destruction model, over half the cities on the classic catastrophe maps were never burned at all."
+   ],
+   [
+    921,
+    "Modern network scientist Igor Linkov found that the fall of a single empire never destroys the world, but a series of simultaneous small failures triggers a catastrophic cascade."
+   ],
+   [
+    933,
+    "Just as the modern world experienced severe global supply shocks during the twenty-twenty pandemic, the Bronze Age fell because its top-heavy palace bureaucracies were too rigid to adapt."
+   ],
+   [
+    944,
+    "This explains the promise from our opening: the reason so many cities were never burned is that the collapse was not a single firestorm, but a slow unraveling of centralized power."
+   ],
+   [
+    955,
+    "Where the royal palace collapsed, ordinary village life continued; where emperors fell, new cultures like the Phoenicians, Arameans, and Israelites quietly emerged."
+   ],
+   [
+    965,
+    "Out of the ashes of the Bronze Age came the spread of ironworking, the phonetic alphabet, and the foundations of classical civilization."
+   ],
+   [
+    979,
+    "If you enjoyed uncovering the real history behind ancient mysteries, please subscribe to our channel for more deep historical investigations."
+   ],
+   [
+    990,
+    "And on the silent shores of Syria, the clay words of King Ammurapi still whisper of the day the ships arrived, and his kingdom was abandoned to the sea."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "rh5eL04HATE",
+    "title": "The King Who Sent His Army Away | Late Bronze Age Collapse Explained",
+    "hook": "An Impossible Ancient Choice"
+   },
+   {
+    "id": "tZdiHSRxxNM",
+    "title": "A King's Desperate Final Cry | Late Bronze Age Collapse Explained",
+    "hook": "The Last Clay Tablet"
+   },
+   {
+    "id": "kH7PCbgM1m0",
+    "title": "What Really Destroyed the Bronze Age?",
+    "hook": "Drought or Invasion?"
    }
   ]
  }
