@@ -262,7 +262,11 @@ def instagram_file(path, width):
 
 def instagram_upload(user, auth, path, caption, kind="REELS"):
     """Sends one copy. Returns its id once Instagram has it ready. Nothing is posted here, so trying again is safe."""
-    box = check(requests.post(f"{GRAPH}/{user}/media", headers=auth, timeout=60, data={"media_type": kind, "upload_type": "resumable", **({"caption": caption} if caption else {})}))
+    ask = lambda label: requests.post(f"{GRAPH}/{user}/media", headers=auth, timeout=60, data={"media_type": kind, "upload_type": "resumable", **({"caption": caption} if caption else {}), **label})
+    first = ask({"is_ai_generated": "true"})                  # Instagram shows its AI label on the post
+    if not first.ok and "is_ai_generated" in first.text:
+        print(f"instagram: AI label not accepted for {kind}, sent without it:", first.text[:150], flush=True); first = ask({})
+    box = check(first)
     with open(path, "rb") as f:
         sent = requests.post(box["uri"], data=f, timeout=900, headers={**auth, "offset": "0", "file_size": str(os.path.getsize(path))})
     # Instagram answers "ProcessingFailedError" when it needs more than about 30 seconds, yet sometimes finishes just after.
