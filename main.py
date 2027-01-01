@@ -180,6 +180,55 @@ def era_of(script, year):
     if not eras or year is None: return None
     return ([x for y, x in eras if y <= year] or [eras[0][1]])[-1]
 
+INSIDE = re.compile(r"\b(inside|indoors?|interior|rooms?|bedrooms?|bedside|beds?|wards?|hospitals?|clinics?|asylums?|laborator(?:y|ies)|labs?|offices?|stud(?:y|ies) (?:lined|filled|with)|librar(?:y|ies)|kitchens?|cellars?|basements?|corridors?|hallways?|courtrooms?|classrooms?|lecture halls?|parlou?rs?|dining|cabins?|desks?|sofas?|armchairs?|fireplaces?)\b", re.I)
+OUTSIDE = re.compile(r"\b(outside|outdoors?|streets?|roads?|docks?|harbou?rs?|decks?|fields?|forests?|gardens?|courtyards?|squares?|markets?|beach(?:es)?|mountains?|platforms?|cemeter(?:y|ies))\b", re.I)
+HEADGEAR = r"(?:hats?|caps?|bonnets?|bowlers?|fedoras?|homburgs?|cloches?|derbys?|derbies|berets?|trilb(?:y|ies)|boaters?)"
+OVERCOAT = r"(?:overcoats?|greatcoats?|topcoats?|(?:heavy|winter|long|dark|thick|wool|woolen|woollen)(?: \w+)? coats?|scarves|scarf|gloves)"
+PATIENT = re.compile(r"\b(patients?|hospitals?|wards?|asylums?|clinics?|sickbeds?)\b", re.I)
+SEVERAL = re.compile(r"\b(crowds?|groups?|people|men|women|children|families|family|couples?|audience|onlookers?|bystanders?|soldiers|workers|villagers|passengers|students|mourners|relatives|doctors|nurses|patients|officers|guards|sailors|others|crew|several|many|dozens|hundreds|thousands|rows? of)\b", re.I)
+
+def inside(scene, prompt):
+    """True when the picture shows the inside of a building. What the picture itself says counts more than the place of the scene."""
+    for text in (prompt, str((scene or {}).get("place") or "")):
+        a, b = bool(INSIDE.search(text)), bool(OUTSIDE.search(text))
+        if a != b: return a
+    return (scene or {}).get("light") == "indoor"
+
+def undressed_for_indoors(text):
+    """The clothes of a time without hats and overcoats: named for every picture, they ended up on people in bed."""
+    out = []
+    for part in re.split(r"\s*;\s*", text):
+        bits = [b for b in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", part) if b.strip()]
+        kept = []
+        for n, b in enumerate(bits):
+            c = re.sub(rf"\s*\b(?:(?:under|with|in|wearing)\s+)?(?:(?!(?:men|women|and|with|in|wear|wearing)\b)[\w-]+\s+){{0,3}}?(?:{HEADGEAR}|{OVERCOAT})\b", "", b, flags=re.I).strip()
+            if c == b.strip() or len(c.split()) > 2: kept.append(c)
+            elif n == 0 and re.match(r"(?:men|women)\b", c, re.I): kept.append(re.match(r"\w+", c)[0] + " in")       # "men in dark hats, suits": the suits stay with the men
+        t = ", ".join(kept).replace(" in, ", " in ")
+        if len(t.split()) > 2: out.append(re.sub(r"\s+(?:in|with)$", "", t))
+    return "; ".join(out)
+
+def clothes(people, prompt, indoors):
+    """Only the clothes this picture needs: of a man for one man, without hats and coats in a room, and nothing for a picture that names its own hat."""
+    people = re.sub(r"\s*(?:[,;]\s*(?:and\s+)?|\band\s+)(?=women\b)", "; ", people, flags=re.I)
+    if indoors and not re.search(rf"\b{HEADGEAR}\b", prompt, re.I): people = undressed_for_indoors(people)
+    he, she = (bool(re.search(rf"\b(?:{w})\b", prompt, re.I)) for w in ("man|men|boys?|father|husband|king|priest", "woman|women|girls?|mother|wife|queen|nurses?"))
+    m = re.match(r"(.*?)[;,.]?\s*\b((?:and )?women\b.*)", people, re.I | re.S)
+    if m and he != she and not re.search(r"\b(people|crowds?|famil(?:y|ies)|couples?|audience|passengers|villagers)\b", prompt, re.I):
+        part = re.sub(r"^and ", "", (m[1] if he else m[2]).strip(" ;,."), flags=re.I)
+        if len(part.split()) > 3: people = part
+        elif he and not she and re.match(r"women\b", people, re.I): people = ""          # nothing was left for the man
+    return people.strip(" ;,.")
+
+def near(year, start):
+    """Whether the looks noted for the year `start` are right for `year`. Looks change fast in modern times and slowly long ago."""
+    back, on = (10, 15) if year >= 1850 else (30, 60) if year >= 1500 else (100, 150)
+    return -back <= year - start <= on
+
+def century(year):
+    n = (abs(year) - 1) // 100 + 1; end = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{end} century{' BC' if year < 0 else ''}"
+
 def when(script, scenes, scene, prompt):
     """The time and country of one picture. Clothes are named only when people are in it and vehicles only when the picture is about traffic:
     whatever is named gets drawn, and that put old cars into a hotel hall and men in suits around a close-up of a bolt."""
@@ -188,13 +237,24 @@ def when(script, scenes, scene, prompt):
     if year is None and years: year = max(set(years), key=years.count)
     era = era_of(script, year)
     if not era: return period(script.get("setting"), scenes)
-    if year >= 1850 and not -10 <= year - year_of(era["from"]) <= 15: era = {}          # looks change fast in modern times: better none than those of another age
+    if not near(year, year_of(era["from"])): era = {}          # better none than those of another age: 1580 got the cars of 1917
     bare = lambda k: re.sub(r"\s+", " ", str(era.get(k) or "")).strip().rstrip(".")[:170]
     text = prompt + " " + str((scene or {}).get("place") or "")
     country = str(script.get("country") or "").strip().rstrip(".")[:40]
     out = f" {country + ', ' if country else ''}{'the year ' if year > 0 else ''}{abs(year)}{' BC' if year < 0 else ''}."
-    if bare("people") and PEOPLE.search(prompt): out += f" People look like this: {bare('people')}."
-    if bare("vehicles") and TRAFFIC.search(text): out += f" Vehicles look like this: {bare('vehicles')}."
+    if PEOPLE.search(prompt):
+        indoors = inside(scene, prompt)
+        sick = [t for w, t in ((r"patients?|sick|ill|in bed|on a bed", "the patient wears a plain nightshirt"), (r"doctors?|physicians?|surgeons?|nurses?", "medical staff wear white"))
+                if re.search(rf"\b(?:{w})\b", prompt, re.I)] if indoors and year >= 1850 and PATIENT.search(text) else []
+        if prompt.startswith("HERO") and not SEVERAL.search(prompt): pass          # the central person brings their own clothes
+        elif sick: out += f" In the style of that year {' and '.join(sick)}, bareheaded."
+        else:
+            wear = clothes(bare("people"), prompt, indoors) if bare("people") else f"plain {century(year)} clothing" if year < 1850 else ""
+            if wear: out += f" {'Dressed' if indoors else 'People look'} like this: {wear}{', bareheaded' if indoors and 1700 <= year and not re.search(HEADGEAR, prompt + wear, re.I) else ''}."
+        if not SEVERAL.search(prompt): out += " Only the people described are in the picture."
+    if TRAFFIC.search(text):
+        if bare("vehicles"): out += f" Vehicles look like this: {bare('vehicles')}."
+        elif year < 1830: out += " Vehicles look like this: wooden carts and wagons pulled by horses or oxen."
     return out
 
 def unwritten(prompt):
@@ -581,7 +641,7 @@ Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": 
 "hero_ages": [{{"age": "number", "look": "how the central person looks at that age in under 30 words: boy, girl, man or woman, face, hair, beard or none, build, clothing of that time of life"}}, "one entry for every stage of life the story shows, for example 5, 13, 18, 31; [] if there is no central person"],
 "setting": "only what is true for EVERY picture of the story: country, year or century, and how the people dressed then, under 20 words. Never a building, arena, room, street, weather or time of day: those belong to each scene",
 "country": "the country where most of the story happens, 1 to 3 words",
-"eras": [{{"from": "year as a number, negative for BC", "people": "how ordinary people really looked in that country from this year on: haircuts, clothes of men and of women, head bare or covered, under 25 words. After about 1965 men mostly wear no hats", "vehicles": "the shape and look of the cars, trucks or carts of exactly those years, under 20 words (such as: long boxy sedans with square headlights and chrome bumpers, for 1980)"}}, "at least one, and a new entry whenever the years of the scenes move on by more than about 12 years: a story of 1981 with a memorial in 2015 needs both 1978 and 2015"],
+"eras": [{{"from": "year as a number, negative for BC", "people": "how ordinary people really looked in that country from this year on: haircuts, clothes of men and of women, head bare or covered, under 25 words. After about 1965 men mostly wear no hats", "vehicles": "the shape and look of the cars, trucks or carts of exactly those years, under 20 words (such as: long boxy sedans with square headlights and chrome bumpers, for 1980)"}}, "at least one, and a new entry whenever the years of the scenes move on by more than about 12 years: a story of 1981 with a memorial in 2015 needs both 1978 and 2015, and a scene that looks back to 1580 in a story of 1917 needs its own entry for 1580"],
 "film_title": "2-4 powerful English words, like the title of a film",
 "timeline": [{{"when": "year or short date in English", "what": "2-3 English words", "scene": "number of the scene that tells it"}}, "3 to 5 turning points of the story in time order, only dates the story really has, none in the first 7 scenes or the last scene; [] if it has fewer than 3"],
 "mood": "music for the first half, one of: dark, epic, sad, mystery", "mood_end": "music for the second half, where the story turns: a different one of the same four", "playlist": "one of: {', '.join(PLAYLISTS)}",
@@ -712,7 +772,8 @@ def make_audio(scenes, mood="", mood_end="", avoid=(), asks=()):
         t += d; parts.append(f"file '{w.name}'")
     (OUT/"list.txt").write_text("\n".join(parts))
     sh("ffmpeg","-y","-f","concat","-safe","0","-i",str(OUT/"list.txt"),str(OUT/"voice.wav"))
-    import audio
+    import audio, graphics
+    graphics.fewer_maps(scenes)
     ev = audio.mix(scenes, t, OUT, STYLE, mood=mood, mood_end=mood_end, avoid=avoid)
     print("sound effects:", [(round(x[0]), x[1]) for x in ev])
     return t, said

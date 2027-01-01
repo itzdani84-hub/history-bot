@@ -6,6 +6,16 @@ OPENING = 5             # the first scenes are the fast cold open; the title car
 PACES = ("fast", "normal", "slow")
 
 
+def fewer_maps(scenes, gap=30):
+    """At most two maps in a minute: a map that comes too soon after the last one makes room for the pictures of its scene."""
+    last, out = None, 0
+    for s in scenes:
+        if not s.get("map"): continue
+        if last is not None and s["start"] - last < gap and s.get("images"): s["map"] = None; out += 1
+        else: last = s["start"]
+    if out: print("MAPS:", out, "left out, they came too soon after another one")
+
+
 def _number(x, low, high):
     try: x = float(x)
     except (TypeError, ValueError): return None
