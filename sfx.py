@@ -1,5 +1,6 @@
 """Original music bed and sound effects, generated here (nobody else owns them). numpy only."""
 import wave
+from pathlib import Path
 import numpy as np
 
 SR = 44100
@@ -74,6 +75,11 @@ def creak():
 
 EFFECTS = {"whoosh": (whoosh, .35), "impact": (impact, .9), "riser": (riser, .55), "heartbeat": (heartbeat, .7), "thunder": (thunder, .8),
            "wind": (wind, .5), "waves": (waves, .5), "bell": (bell, .45), "tick": (tick, .5), "creak": (creak, .5)}
+# real recordings in sounds/ (see CREDITS.txt there), with their volume
+FILES = {"page": 1.26, "map": 1.26, "paper": 1.26, "horses": 1.26, "door": 1.47, "fire": 1.47, "typewriter": 1.16, "steps": 1.26, "snowsteps": 1.26,
+         "birds": 1.47, "crickets": 1.47, "cannon": 1.12, "rain": 1.37}
+ROOT = Path(__file__).resolve().parent / "sounds"
+EFFECTS.update({n: (EFFECTS.get(n, (None,))[0], v) for n, v in FILES.items() if (ROOT / f"{n}.mp3").is_file()})
 LEAD = {"riser": 2.4, "impact": 0.1, "thunder": 0.3}      # seconds before the scene start where the sound begins
 
 
@@ -83,6 +89,9 @@ def save(x, path, sr=SR):
 
 
 def effect(name, path):
+    """The path of the sound: the recording when there is one, else made here."""
+    real = ROOT / f"{name}.mp3"
+    if name in FILES and real.is_file(): return real
     fn, _ = EFFECTS[name]; save(fn(), path); return path
 
 
