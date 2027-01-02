@@ -4,7 +4,7 @@ Keys, one set per channel (HI or EN): FB_PAGE_ID_HI, FB_PAGE_TOKEN_HI, IG_USER_I
 Facebook can schedule, so it gets everything during the daily run. Instagram cannot, so its Shorts are written
 to social_queue/ and the small "instagram" workflow posts each one at its time:  python social.py
 """
-import datetime, json, os, shutil, subprocess, sys, time
+import datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 import requests
 
@@ -104,7 +104,40 @@ def with_title(title, description):
     return description if not title or description.lower().startswith(title.lower()) else f"{title}\n{description}"
 
 
-def share(channel, long_path, title, description, shorts, times, long_time, youtube_id):
+FACEBOOK_MAX = 400          # Facebook advises 10 to 400 letters under a video
+
+def facebook_text(title, description, question="", note=""):
+    """The long video's text for Facebook: title, a legend note if there is one, as many whole sentences as fit, the question and the
+    hashtags. No chapters. YouTube keeps the long text. If anything goes wrong, the long text is used as before."""
+    try:
+        title, question, note = (" ".join(str(x or "").split()) for x in (title, question, note))
+        parts = [p.strip() for p in str(description or "").split("\n\n") if p.strip()]
+        tags = next((p.split() for p in reversed(parts) if p.startswith("#")), [])
+        body = [p for p in parts if not p.startswith("#") and not re.match(r"\d+:\d\d", p) and " ".join(p.split()) not in (note, question, title)]
+        said = [x.strip() for x in re.split(r"(?<=[.!?।])\s+", " ".join(" ".join(body).split())) if x.strip()]
+        if not question: question = next((x for x in said if x.endswith("?")), "")
+        said = [x for x in said if x != question]
+        build = lambda n: "\n\n".join(x for x in (title, note, " ".join(said[:n]), question, " ".join(tags)) if x)
+        while tags and len(build(0)) > FACEBOOK_MAX: tags.pop()
+        if len(build(0)) > FACEBOOK_MAX: question = ""
+        n = 0
+        while n < len(said) and len(build(n + 1)) <= FACEBOOK_MAX: n += 1
+        text = build(n)
+        return text if len(text) >= 10 else with_title(title, description)
+    except Exception as e: print("short Facebook text not made:", repr(e)[:150]); return with_title(title, description)
+
+def facebook_reel_text(m, full):
+    """A reel's text with the link to the full video. Only when it is over 400 letters: first the short hook line goes, then the topic line, then hashtags."""
+    try:
+        parts = m["caption"].split("\n\n"); text = lambda: "\n\n".join(parts) + full
+        for gone in (lambda p: p == m.get("hook"), lambda p: re.match(r"History (?:documentary|legend): ", p)):
+            if len(text()) > FACEBOOK_MAX: parts = [p for p in parts if not gone(p)]
+        while len(text()) > FACEBOOK_MAX and parts[-1].startswith("#") and " " in parts[-1]: parts[-1] = parts[-1].rsplit(" ", 1)[0]
+        return text()
+    except Exception as e: print("reel text not shortened:", repr(e)[:150]); return m["caption"] + full
+
+
+def share(channel, long_path, title, description, shorts, times, long_time, youtube_id, question="", note=""):
     """shorts = [{path, hook, title, caption, id}], times = when each Short goes out. Each Facebook Short's text ends with a link to
     the full video on Facebook, or on YouTube if Facebook did not take it (links cannot be opened on Instagram).
     Returns (lines for the Telegram report, that link). Nothing here can stop the run: YouTube is already done."""
@@ -122,11 +155,11 @@ def share(channel, long_path, title, description, shorts, times, long_time, yout
         return number
 
     if page and token:
-        posts["facebook"] = attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, with_title(title, description), long_time, Path(long_path).with_name("thumb.jpg")))
+        posts["facebook"] = attempt("Facebook video", lambda: facebook_video(page, token, long_path, title, facebook_text(title, description, question, note), long_time, Path(long_path).with_name("thumb.jpg")))
         if posts["facebook"]: link = facebook_link(token, posts["facebook"])
         full = f"\n\n{WORDS[channel][0]}\n{link}"
         for n, (m, at) in enumerate(zip(shorts, times), 1):
-            posts["shorts"][n - 1]["facebook"] = attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], m["caption"] + full, at, m.get("thumb")))
+            posts["shorts"][n - 1]["facebook"] = attempt(f"Facebook Short {n}", lambda: facebook_reel(page, token, m["path"], m["title"], facebook_reel_text(m, full), at, m.get("thumb")))
     if ig and token and shorts:
         QUEUE.mkdir(exist_ok=True)
         items = [{"due": at.isoformat(), "file": Path(m["path"]).name, "caption": m["caption"][:2100] + "\n\n" + WHERE[channel], "tries": 0} for m, at in zip(shorts, times)]

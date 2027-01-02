@@ -1033,7 +1033,8 @@ if __name__ == "__main__":
     if up:
         shared = [f"{k}: {'OK' if ok else 'FAILED (the YouTube permission may be missing: SETUP_NEW.md, step 3)'}" for k, ok in done.items()]
         lines, full_video = social.share(CHANNEL, OUT/"reel.mp4", script["title"], script["description"], made,
-                              [publish_time(h) for h in (2, 7, 24)], publish_time(), vid)
+                              [publish_time(h) for h in (2, 7, 24)], publish_time(), vid, script.get("question", ""),
+                              LEGEND_NOTE[CHANNEL] if script["mode"] == "legend" else "")
         shared += lines
         if script.get("playlist") and any(x == "Facebook video: OK" for x in lines):
             shared.append(f"👉 By hand, because Facebook does not let bots do it: add this video to your Facebook playlist \"{script['playlist']}\"")
