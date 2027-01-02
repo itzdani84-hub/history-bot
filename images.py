@@ -53,14 +53,15 @@ class Flux:
         return self.note
 
     @modal.method()
-    def make(self, prompt: str, ref: bytes = None, size: tuple = (1920, 1088), depth: bool = False):
+    def make(self, prompt: str, ref: bytes = None, size: tuple = (1920, 1088), depth: bool = False, other_age: bool = False):
         """ref: a portrait of the main person. When given, the picture shows that same face.
         Returns the picture, or (picture, depth map) when depth is asked for."""
         extra = {}
         if ref:
             from PIL import Image
             extra["image"] = Image.open(io.BytesIO(ref)).convert("RGB")
-            prompt = "A new scene with a new camera angle. The main person is the same person as in the reference image (same face, hair and clothes). " + prompt
+            prompt = ("The same person as in the reference image at a different age: same eyes, nose, face shape and skin, but the age, hair and clothes described here. " if other_age else
+                      "A new scene with a new camera angle. The main person is the same person as in the reference image (same face, same age, same hair and beard colour, same clothes). ") + prompt
         with self.drawing: img = self.draw(prompt=prompt, width=size[0], height=size[1], num_inference_steps=4, guidance_scale=1.0, **extra)
         out = io.BytesIO(); img.save(out, "JPEG", quality=90)
         return (out.getvalue(), self.near_far(img)) if depth else out.getvalue()

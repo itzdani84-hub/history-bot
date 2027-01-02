@@ -153,6 +153,23 @@ def hero_look(script, age):
     look = re.sub(r"\s+", " ", re.sub(r"\s*,(?:\s*,)+", ",", look)).strip(" ,")
     return f"{look}, exactly {age} years old, a {STAGES[stage_of(age)][1]}"
 
+def steady_ages(scenes):
+    """The age of the main person for every scene, so that one person never gets two portraits by accident. A scene without an age takes it from
+    its year, else from the nearest scene that has one. Grown-up ages close to the main age all become the main age: nobody changes in a few years."""
+    known = {i: age_of(s.get("hero_age")) for i, s in enumerate(scenes)}
+    known = {i: a for i, a in known.items() if a is not None}
+    if not known: return [None] * len(scenes), None
+    ages = list(known.values()); main = max(sorted(set(ages)), key=ages.count)
+    born = sorted(year_of(scenes[i].get("year")) - a for i, a in known.items() if year_of(scenes[i].get("year")) is not None)
+    out = []
+    for i, s in enumerate(scenes):
+        a = known.get(i)
+        if a is None:
+            y = year_of(s.get("year")); a = y - born[len(born) // 2] if born and y is not None else None
+            if a is None or not min(ages) <= a <= max(ages): a = known[min(known, key=lambda k: abs(k - i))]
+        out.append(main if min(a, main) >= 20 and abs(a - main) <= 10 else a)
+    return out, main
+
 def aged(prompt, age):
     """A prompt sometimes repeats an age; it must not fight the age of the scene."""
     if age is None: return prompt
@@ -306,6 +323,7 @@ Find the pictures a careful viewer would call wrong, for example:
 - an object, vehicle, uniform, weapon or building that did not exist yet, or one that was already decades old by the year of the scene (hats and round 1940s cars in 1981), or a word so vague that a wrong one would be drawn
 - things of a later age in an old story: armour, helmets, columns, thrones, flags, bound books and ships with several masts that came centuries after the year of the scene (in 1200 BC no Roman armour, Greek temple columns, riders with flags or paper books: linen and wool, bronze spears, mud-brick walls, clay tablets, ships with one sail)
 - two worlds in one picture: every picture of a scene is drawn in the place of that scene, so a ship, camels or warriors cannot be in a scene whose place is an office or a laboratory. Describe what the scholar there really holds or looks at instead
+- the central person shown as a stranger: the narrator says what the central person does (writes, rules, flees), but the picture shows an unnamed man, king or writer doing it without HERO: at the start. Write it again with HERO: at the start. Other people never get HERO:
 - a part inside a building shown outdoors, or the outside shown for something that happened inside
 - people standing calmly around in danger, or suits and party clothes on people doing dirty work
 - a picture whose main subject is writing: a sign, a stamp, a headline, a page, a chart. The picture AI cannot spell. Show the people or the object instead
@@ -361,11 +379,15 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
         try:
             with images.app.run():
                 flux, refs = images.Flux(), {}                              # one portrait for every stage of life that is shown
-                age_at = lambda i: None if isinstance(i, tuple) and i[0] == "t" else age_of(scenes[i[1] if isinstance(i, tuple) else i].get("hero_age"))
+                ages, main_age = steady_ages(scenes)
+                age_at = lambda i: main_age if isinstance(i, tuple) and i[0] == "t" else ages[i[1] if isinstance(i, tuple) else i]
                 stage = lambda i: None if age_at(i) is None else stage_of(age_at(i))
-                for i, p in jobs:
-                    if not hero or "HERO:" not in p or stage(i) in refs: continue
-                    try: refs[stage(i)] = flux.make.remote(f"Portrait of {hero_look(script, age_at(i))}. Head and shoulders, plain background, {ART[theme % 6]}, no text", None, DRAW)
+                shown = [age_at(i) for i, p in jobs if hero and "HERO:" in p]
+                for a in sorted(set(shown), key=lambda a: (a != main_age, -shown.count(a))):      # the main age first: the other grown-up portraits are drawn after its face
+                    k = None if a is None else stage_of(a)
+                    if k in refs: continue
+                    first = refs.get(stage_of(main_age)) if a is not None and min(a, main_age) >= 20 else None
+                    try: refs[k] = flux.make.remote(f"Portrait of {hero_look(script, a)}. Head and shoulders, plain background, {ART[theme % 6]}, no text", first, DRAW, False, bool(first))
                     except Exception as e: refs[stage(i)] = None; print("portrait failed, faces may differ:", type(e).__name__)
                 if refs: print("PORTRAITS:", ", ".join("one age" if k is None else STAGES[k][1].split(" with")[0] for k in refs))
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
