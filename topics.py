@@ -120,7 +120,7 @@ SENSITIVE = re.compile(r"jonben|killing of|murder of|\brape\b|sexual|child abuse
 
 
 # A child as victim, as killer or as abused: Meta removed such a documentary (Mary Bell, 2 January 2027) as child exploitation. Titles alone do not show it, so the article is read too.
-_KID = (r"(?:(?<!little )\bboys?\b|\bgirls?\b|(?<!women and )(?<!wife and )(?<!men, women, and )\bchild(?:ren)?\b(?!['’]s)|\bschool(?:child(?:ren)?|boys?|girls?)\b|\bpupils\b|\btoddlers?\b|\binfants?\b|\bbab(?:y|ies)\b|\bjuveniles?\b|\bteenage(?:rs?)?\b|\bminors\b|"
+_KID = (r"(?:(?<!little )\bboys?\b|\bgirls?\b|(?<!women and )(?<!women, )(?<!wife and )(?<!men, women, and )\bchild(?:ren)?\b(?!['’]s)|\bschool(?:child(?:ren)?|boys?|girls?)\b|\bpupils\b|\btoddlers?\b|\binfants?\b|\bbab(?:y|ies)\b|\bjuveniles?\b|\bteenage(?:rs?)?\b|\bminors\b|"
         r"\b(?:[1-9]|1[0-7]|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[- ]year[- ]olds?\b|\bson and daughter\b)")
 _HARM = r"(?:\bmurder\w*|\bkill\w*|\bmanslaughter|\bstrangl\w*|\bsmother\w*|\babduct\w*|\bkidnap\w*|\btortur\w*|\bimprison\w*|\bcaptiv\w*|\bdisappear\w*|\bdeaths? of\b|\bsacrific\w*|\binfanticid\w*)"
 CHILD_CASE = re.compile(rf"{_KID}[^.;]{{0,110}}{_HARM}|{_HARM}[^.;]{{0,110}}{_KID}", re.I)
@@ -128,7 +128,7 @@ CHILD_ABUSE = re.compile(r"\b(?:child|children|childhood|minors?|girls?|boys?|da
 
 
 def about_child_harm(title, text=""):
-    lead = f"{title or ''}. {(text or '')[:1500]}"
+    lead = f"{title or ''}. {(text or '')[:900]}"                     # the subject itself; children among many victims further down are ordinary history
     return bool(CHILD_CASE.search(lead) or CHILD_ABUSE.search(lead)) or len(CHILD_ABUSE.findall(text or "")) >= 2
 
 
@@ -139,7 +139,7 @@ GRIM = re.compile(r"\b(?:died by|death by|committed|mass|murder[–-]) ?suicide|
 
 def is_sensitive(title, text=""):
     """Videos about child victims, sexual crime, suicide or mass-killing are demonetised or removed by YouTube: never pick them."""
-    return about_child_harm(title, text) or bool(GRIM.search((text or "")[:1200])) or bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
+    return about_child_harm(title, text) or bool(GRIM.search((text or "")[:450])) or bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
 
 
 def yearly_views(title, today=None):
