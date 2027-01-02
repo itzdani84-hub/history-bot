@@ -220,6 +220,29 @@ def clothes(people, prompt, indoors):
         elif he and not she and re.match(r"women\b", people, re.I): people = ""          # nothing was left for the man
     return people.strip(" ;,.")
 
+MODERN = re.compile(r"\b(laborator(?:y|ies)|labs?|offices?|universit(?:y|ies)|conference|seminar|classrooms?|lecture|museums?|archives?|librar(?:y|ies)|studio|meeting)\b", re.I)
+LONG_AGO = re.compile(r"\b(ships?|fleets?|galleys?|shipwrecks?|boats?|rowers?|rowing|oars?|camels?|caravans?|chariots?|cavalry|horse(?:s|men)?|soldiers?|warriors?|arm(?:y|ies)|archers?|raiders?|battle\w*|palaces?|villagers?|peasants?|farmers?|harvest\w*|king|queen|pharaoh|emperor)\b", re.I)
+NOW = re.compile(r"\b(computers?|laptops?|monitors?|microscopes?|tablet computers?|lab coats?|gloves|scholars?|scientists?|researchers?|historians?|archaeologists?|professors?|glass case|display|model|replica|photos?|photographs?|screens?|projector|excavat\w*|modern|relief|statue|carving|painting|map)\b", re.I)
+SHIPS = re.compile(r"\b(ships?|warships?|fleets?|galleys?|boats?|vessels?|harbou?rs?|ports?|docks?)\b", re.I)
+SHIP_WORD = re.compile(r"\b(ships?|warships?|galleys?|boats?|vessels?|barges?|brigs?|brigantines?|schooners?|steamers?|sails?|sailing|hulls?|masts?|oars?|rafts?|canoes?|longships?|triremes?)\b", re.I)
+
+def scene_of(scenes, scene, prompt):
+    """The scene a picture belongs to. A picture of long ago inside a scene that talks about scholars of today gets neither their room nor
+    their year: that put a ship into an office and camels into a laboratory."""
+    if not scene or not MODERN.search(str(scene.get("place") or "")) or NOW.search(prompt) or not LONG_AGO.search(prompt): return scene
+    old = [y for y in (year_of(s.get("year")) for s in scenes) if y is not None and y < 1900]
+    return {**scene, "place": "", "light": "", "year": max(set(old), key=old.count)} if old else scene
+
+def transport(text, ships):
+    """Of 'wooden sailing ships with one mast; two-wheeled chariots' only the ships, or only what moves on land."""
+    parts = [p.strip() for p in re.split(r"\s*[;,]\s*(?:and\s+)?|\s+and\s+(?=(?:[\w-]+\s+){0,4}(?:ships?|boats?|galleys?|carts?|wagons?|chariots?|carriages?|cars?|trucks?|trains?)\b)", text) if p.strip()]
+    out, sea = [], False
+    for p in parts:
+        if SHIP_WORD.search(p): sea = True
+        elif re.search(r"\b(carts?|wagons?|chariots?|carriages?|cars?|sedans?|trucks?|lorries|buses|trains?|trams?|horses?|donkeys?|oxen|camels?|motor\w*|vans?|coaches|bicycles?|mules?)\b", p, re.I): sea = False
+        if sea == ships: out.append(p)
+    return ", ".join(out)
+
 def near(year, start):
     """Whether the looks noted for the year `start` are right for `year`. Looks change fast in modern times and slowly long ago."""
     back, on = (10, 15) if year >= 1850 else (30, 60) if year >= 1500 else (100, 150)
@@ -252,8 +275,12 @@ def when(script, scenes, scene, prompt):
             wear = clothes(bare("people"), prompt, indoors) if bare("people") else f"plain {century(year)} clothing" if year < 1850 else ""
             if wear: out += f" {'Dressed' if indoors else 'People look'} like this: {wear}{', bareheaded' if indoors and 1700 <= year and not re.search(HEADGEAR, prompt + wear, re.I) else ''}."
         if not SEVERAL.search(prompt): out += " Only the people described are in the picture."
-    if TRAFFIC.search(text):
-        if bare("vehicles"): out += f" Vehicles look like this: {bare('vehicles')}."
+    land, sea = transport(bare("vehicles"), False), transport(bare("vehicles"), True)
+    if SHIPS.search(prompt):
+        sea = sea or ("small wooden ships with a rounded hull, one mast, one square sail and rows of oars" if year < 1300 else "")
+        if sea: out += f" Ships float on the water and look like this: {sea}."
+    if TRAFFIC.search(text if year >= 1850 else re.sub(r"\b(?:streets?|roads?)\b", "", prompt)):          # an old street is not full of carts, and never of ships
+        if land: out += f" Vehicles look like this: {land}."
         elif year < 1830: out += " Vehicles look like this: wooden carts and wagons pulled by horses or oxen."
     return out
 
@@ -277,6 +304,8 @@ Find the pictures a careful viewer would call wrong, for example:
 - the wrong place, season, weather or time of day; the wrong number of people or things
 - a feeling that does not fit, such as laughing people in a murder
 - an object, vehicle, uniform, weapon or building that did not exist yet, or one that was already decades old by the year of the scene (hats and round 1940s cars in 1981), or a word so vague that a wrong one would be drawn
+- things of a later age in an old story: armour, helmets, columns, thrones, flags, bound books and ships with several masts that came centuries after the year of the scene (in 1200 BC no Roman armour, Greek temple columns, riders with flags or paper books: linen and wool, bronze spears, mud-brick walls, clay tablets, ships with one sail)
+- two worlds in one picture: every picture of a scene is drawn in the place of that scene, so a ship, camels or warriors cannot be in a scene whose place is an office or a laboratory. Describe what the scholar there really holds or looks at instead
 - a part inside a building shown outdoors, or the outside shown for something that happened inside
 - people standing calmly around in danger, or suits and party clothes on people doing dirty work
 - a picture whose main subject is writing: a sign, a stamp, a headline, a page, a chart. The picture AI cannot spell. Show the people or the object instead
@@ -311,7 +340,8 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
     import depth as measure, graphics, thumbs, time
     hero = (script.get("hero") or "").strip()
     def full_text(p, s):
-        p, blur = unwritten(p)
+        p, blur = unwritten(p); s = scene_of(scenes, s, p)
+        if re.search(r"\b(?:clay tablets?|stel(?:e|a|ae|es)|inscri\w+)\b", p, re.I): blur = " Its carved marks are tiny, shallow, worn and out of focus."
         return f"{p}.{place_of(s)}{faces(p)}{when(script, scenes, s, p)}{blur}"
     # only the pictures there is time to show; a scene that opens with a stock clip needs them all
     use = lambda s: (s.get("images") or [])[:PICTURES if os.getenv("CLIPS") == "on" else min(PICTURES, graphics.fits(s, s["end"] - s["start"]))]
@@ -629,7 +659,7 @@ Tell it the way a popular Urdu mystery-documentary narrator does: a calm, seriou
 - Near the end, weigh it honestly: what supports the story, what argues against it, what is still unanswered. Add one or two thoughts of your own about what it teaches. This is what makes our video more than a retelling.
 - The choice: once, near the middle, at the hardest decision of the story, stop just before what they did. Tell the viewer in one or two sentences what these people knew at that moment and then ask the viewer directly, as 'you', in a sentence that ends with a question mark: would you do this, or that? The very next scene must tell what they really did, or what is known about it. Do not ask for comments here.
 - The like: once, right after the most moving moment around the middle, one short sentence that gives a reason from this story (such as: if you think their names should be remembered, leave a like). At least 3 scenes away from the choice, never in the middle of tension.
-- The theories: once, near the end, just before you weigh the evidence, put two real explanations or two honest opinions side by side, fairly, and ask the viewer to write in the comments which one they believe. Only what the source supports; never ask viewers to guess the guilt of a real person who was not convicted. If nothing is open, ask which decision was the mistake.
+- The theories: once, near the end, just before you weigh the evidence, put two real explanations or two honest opinions side by side, fairly, and ask the viewer to write in the comments which one they believe. What scholars still argue about is told as a theory ("many scholars think", "around"), also earlier in the script, never as the one proven truth. Only what the source supports; never ask viewers to guess the guilt of a real person who was not convicted. If nothing is open, ask which decision was the mistake.
 - The ending: say where things stand today, answer the promise from the opening clearly, give a short warm goodbye asking to subscribe, and let the very last sentence be one quiet line about the person we followed that stays with the viewer.
 - These are the only requests in the whole video. No begging, no "comment below" anywhere else, no suspense that is not paid off. Never word them the same way as in the examples.
 - The narrator tells a story and never talks about the script: never say the words scene, chapter, cold open, promise number or video part. To return to the promise, name the mystery itself ("So why did he never come back?").

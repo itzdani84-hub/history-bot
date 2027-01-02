@@ -106,15 +106,30 @@ def music_bed(out, style, mood, mood_end="", total=0, change=0, avoid=()):
     return sfx.music(out / "music.wav", style)
 
 
+LOUD = {"impact": -23, "thunder": -26, "cannon": -28, "rain": -32, "heartbeat": -28, "tick": -29}          # the loudest moment of a sound in dB; the narrator speaks at about -12
+NORMAL = -26
+
+def even(path, name, volume):
+    """The volume that gives this sound the same loudness as all others, so that none of them covers the voice."""
+    import numpy as np
+    try:
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "f32le", "-"], check=True, capture_output=True).stdout, "<f4")
+        p = np.convolve(x.astype(float) ** 2, np.ones(1600) / 1600, "same").max() ** .5
+        return min(10 ** (LOUD.get(name, NORMAL) / 20) / p, 3) * volume / sfx.EFFECTS[name][1]
+    except Exception as e: print("loudness not measured:", name, type(e).__name__); return volume * .3
+
+
 def mix(scenes, total, out_dir, style, voice="voice.wav", music_level=0.24, mood="", mood_end="", avoid=()):
     out = Path(out_dir)
     music = music_bed(out, style, mood, mood_end, total, turn(scenes, total), avoid)
     ev = events(scenes)
     names = sorted({n for _, n, _ in ev})
     files = {n: sfx.effect(n, out / f"fx_{n}.wav") for n in names}
+    base = {n: even(files[n], n, sfx.EFFECTS[n][1]) for n in names}
+    ev = [(t, n, round(base[n] * v / sfx.EFFECTS[n][1], 4)) for t, n, v in ev]
     cmd = ["ffmpeg", "-y", "-i", str(out / voice), "-stream_loop", "-1", "-i", str(music)]
     for n in names: cmd += ["-i", str(files[n])]
-    g = f"[0:a]asplit=2[vo][vk];[1:a]volume={music_level}[m0];[m0][vk]sidechaincompress=threshold=0.02:ratio=3.5:attack=20:release=700:makeup=1[md];"
+    g = f"[0:a]asplit=3[vo][vk][vf];[1:a]volume={music_level}[m0];[m0][vk]sidechaincompress=threshold=0.02:ratio=3.5:attack=20:release=700:makeup=1[md];"
     mixin = "[vo][md]"; k = 2
     if ev:
         uses = {n: [e for e in ev if e[1] == n] for n in names}
@@ -127,8 +142,9 @@ def mix(scenes, total, out_dir, style, voice="voice.wav", music_level=0.24, mood
                 lab = f"[s{idx}_{j}]" if len(u) > 1 else src
                 g += f"{lab}adelay={int(t * 1000)}:all=1,volume={gain}[d{idx}_{j}];"
                 parts.append(f"[d{idx}_{j}]")
-        g += "".join(parts) + f"amix=inputs={len(parts)}:normalize=0:duration=longest[fx];"
+        g += "".join(parts) + f"amix=inputs={len(parts)}:normalize=0:duration=longest[f0];[f0][vf]sidechaincompress=threshold=0.05:ratio=2.5:attack=15:release=400:makeup=1[fx];"   # quieter while he speaks
         mixin += "[fx]"; k = 3
+    else: g = g.replace("asplit=3[vo][vk][vf]", "asplit=2[vo][vk]")
     g += f"{mixin}amix=inputs={k}:duration=first:normalize=0[o]"
     sh(*cmd, "-filter_complex", g, "-map", "[o]", "-t", str(total), "-ac", "2", str(out / "mix.wav"))
     return ev

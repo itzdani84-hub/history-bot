@@ -110,7 +110,8 @@ SENTENCES of the description:
 TAGS: {out.get('tags')}
 Find every sentence that says something DIFFERENT from the article or the narration: a wrong date, name, place, number, cause, or order of events (who was dead before what), a number that belongs to something else, or a person or event that exists only in films, series or games. Something that is only not mentioned is NOT an error, because you see only parts. Questions and opinions are not errors. Do not use your own knowledge.
 For each error copy the words that prove it, exactly, letter by letter, from the article or the narration.
-Return JSON: {{"wrong": [{{"n": 1, "why": "short", "proof": "copied words, 5 to 25 of them"}}], "title_wrong": null, "bad_tags": ["tags about something else than this story, or not a real search phrase"]}}
+Return JSON: {{"wrong": [{{"n": 1, "why": "short", "proof": "copied words, 5 to 25 of them"}}], "percent": [{{"n": 2, "source": "copied sentence", "source_counts": "...", "here_counts": "...", "same": true}}], "title_wrong": null, "bad_tags": ["tags about something else than this story, or not a real search phrase"]}}
+"percent": one entry for EVERY sentence of the description with a percentage or a share. First copy the sentence of the narration or the article with that share ("source", empty if there is none), then say in plain words what the share is OF there ("source_counts": such as: places with NO real destruction) and what it is OF in the description ("here_counts": such as: places that WERE destroyed), and only then "same": true if both count the same thing, false if one is the opposite of the other or "source" is empty.
 "title_wrong" is null, or {{"why": "short", "proof": "copied words"}} with the same rule.""")
         if isinstance(a, list): a = a[0]
         ground = _plain(source) + " | " + _plain(" ".join(map(str, script or [])))
@@ -120,6 +121,9 @@ Return JSON: {{"wrong": [{{"n": 1, "why": "short", "proof": "copied words, 5 to 
             try: n = int(x.get("n"))
             except (TypeError, ValueError): continue
             if 1 <= n <= len(flat) and proven(x) and not flat[n - 1].endswith("?"): gone[n] = str(x.get("why"))
+        same = {str(x.get("n")) for x in a.get("percent") or [] if isinstance(x, dict) and x.get("same") is True}
+        for k, x in enumerate(flat, 1):                  # a share turned around says the opposite, so it stays only when it was confirmed
+            if re.search(r"\d\s*(?:%|percent|per cent)", x, re.I) and str(k) not in same and not x.endswith("?"): gone.setdefault(k, "share not confirmed")
         n, kept = 0, []
         for l in lines:
             row = []
@@ -130,7 +134,7 @@ Return JSON: {{"wrong": [{{"n": 1, "why": "short", "proof": "copied words, 5 to 
         if gone: out["description"] = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
         bad = {str(x).strip().lower() for x in a.get("bad_tags") or []}
         if len(bad) <= len(out.get("tags") or []) / 2: out["tags"] = [t for t in out.get("tags") or [] if str(t).strip().lower() not in bad]
-        print(f"FACT CHECK: {len(gone)} of {len(flat)} sentences taken out, {len(claims) - len(gone)} claims without proof ignored" + "".join(f" | {flat[k - 1][:90]} ({w[:80]})" for k, w in gone.items()))
+        print(f"FACT CHECK: {len(gone)} of {len(flat)} sentences taken out, {max(0, len(claims) - len(gone))} claims without proof ignored" + "".join(f" | {flat[k - 1][:90]} ({w[:80]})" for k, w in gone.items()))
         return not proven(a.get("title_wrong"))
     except Exception as e: print("fact check skipped:", repr(e)[:120]); return True
 
