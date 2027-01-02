@@ -124,6 +124,17 @@ def faces(prompt):
     if HAPPY.search(prompt) or not PEOPLE.search(prompt): return ""
     return " Serious, tense, natural faces with closed mouths, eyes on what they are doing, unposed like a news photograph."
 
+YOUNG = re.compile(r"\b(bab(?:y|ies)|newborns?|infants?|toddlers?|child|children|kids?|boys?|girls?|sons?|daughters?|schoolchildren|schoolboys?|schoolgirls?|pupils|teen\w*|young teenager|cradle|crib|cot|nursery|childbirth|birth|born|(?:[1-9]|1[0-7])[- ]years?[- ]old)\b", re.I)
+BARE = re.compile(r"\b(?:half[- ])?(?:naked|nude|undress\w*|unclothed|topless|shirtless|bare[- ]?(?:chest\w*|back\w*|skin\w*|shoulder\w*|bod\w*|leg\w*|torso\w*)|in (?:his|her|their) underwear|underwear|nappy|diapers?|swimsuits?|loincloths?|wrapped in a towel)\b,?\s*", re.I)
+NURSE = re.compile(r"\b(?:breast[- ]?feed\w*|nursing (?=(?:a|an|the|her|his)\b)|suckling|(?:being )?(?:bathed|bathing|washed|washing)(?= (?:a|an|the|her|his|their) (?:\w+ )?(?:bab|child|infant|newborn|son|daughter|boy|girl)))\b", re.I)
+
+def dressed(prompt):
+    """Every baby and child in a picture is fully dressed, always. Meta removed a video over one undressed baby."""
+    if not YOUNG.search(prompt): return prompt
+    p = re.sub(r"\s{2,}", " ", NURSE.sub("gently holding", BARE.sub("", prompt))).strip()
+    p = re.sub(r"\b(newborn baby|newborn|baby|infant)\b(?! (?:clothes|blanket|bottle|carriage|shoes?|suit|bed))", r"\1 in a long-sleeved baby suit, wrapped in a thick blanket up to the chin,", p, count=1, flags=re.I)
+    return p.rstrip(" ,.") + ". Every baby and every child is fully dressed in ordinary thick clothes with long sleeves, covered from the neck to the feet."
+
 SITE = re.compile(r"\b(arenas?|amphitheat\w+|colosseum|stadium|circus|palaces?|castles?|temples?|streets?|squares?|forum|markets?|harbou?rs?|ports?|rooms?|halls?|interior|buildings?|architecture|courtyards?|crowds?|sunny|sunlight|bright|night|dawn|dusk|noon|midday|daylight|morning|evening)\b", re.I)
 
 def place_of(s):
@@ -387,11 +398,11 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
                     k = None if a is None else stage_of(a)
                     if k in refs: continue
                     first = refs.get(stage_of(main_age)) if a is not None and min(a, main_age) >= 20 else None
-                    try: refs[k] = flux.make.remote(f"Portrait of {hero_look(script, a)}. Head and shoulders, plain background, {ART[theme % 6]}, no text", first, DRAW, False, bool(first))
+                    try: refs[k] = flux.make.remote(dressed(f"Portrait of {hero_look(script, a)}. Head and shoulders, plain background, {ART[theme % 6]}, no text"), first, DRAW, False, bool(first))
                     except Exception as e: refs[stage(i)] = None; print("portrait failed, faces may differ:", type(e).__name__)
                 if refs: print("PORTRAITS:", ", ".join("one age" if k is None else STAGES[k][1].split(" with")[0] for k in refs))
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
-                args = [(aged(p, age_at(i)).replace("HERO:", f"{hero_look(script, age_at(i))}," if hero else "").strip() if "HERO:" in p else p, refs.get(stage(i)) if "HERO:" in p else None, DRAW[::-1] if kind(i) == "tall" else DRAW, kind(i) != "t" and not here) for i, p in jobs]
+                args = [(dressed(aged(p, age_at(i)).replace("HERO:", f"{hero_look(script, age_at(i))}," if hero else "").strip() if "HERO:" in p else p), refs.get(stage(i)) if "HERO:" in p else None, DRAW[::-1] if kind(i) == "tall" else DRAW, kind(i) != "t" and not here) for i, p in jobs]
                 t0 = time.time(); came = []
                 for d in flux.make.starmap(args, return_exceptions=True): drawn.append(d); came.append(time.time())
                 lost = [n for n, d in enumerate(drawn) if not isinstance(d, (bytes, tuple))]
@@ -686,7 +697,7 @@ Tell it the way a popular Urdu mystery-documentary narrator does: a calm, seriou
 - These are the only requests in the whole video. No begging, no "comment below" anywhere else, no suspense that is not paid off. Never word them the same way as in the examples.
 - The narrator tells a story and never talks about the script: never say the words scene, chapter, cold open, promise number or video part. To return to the promise, name the mystery itself ("So why did he never come back?").
 {rules}
-No gore.
+No gore. Children: never tell, hint at or ask about the abuse of a child, never describe how a child was hurt or died, and never describe a picture of a baby or child who is not fully dressed, being bathed, fed at the breast, hurt or dead.
 {learn.notes(hist)}
 Return JSON: {{"title": "under 70 chars", "description": "3 sentences", "tags": ["..."], "question": "the theories question of the script as one short sentence with both sides, for the description",
 "hero": "if one person is central to the story: visual description (face, hair, skin, build, clothing, era) as they look in most of the story, under 40 words, else empty",

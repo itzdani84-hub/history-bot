@@ -119,9 +119,22 @@ SENSITIVE = re.compile(r"jonben|killing of|murder of|\brape\b|sexual|child abuse
                        r"genocide|holocaust|terror(ist)? attack|9/11|september 11|\bisis\b|beheading|pedophil|molest|assassination of a child", re.I)
 
 
+# A child as victim, as killer or as abused: Meta removed such a documentary (Mary Bell, 2 January 2027) as child exploitation. Titles alone do not show it, so the article is read too.
+_KID = (r"(?:(?<!little )\bboys?\b|\bgirls?\b|(?<!women and )(?<!wife and )(?<!men, women, and )\bchild(?:ren)?\b(?!['’]s)|\bschool(?:child(?:ren)?|boys?|girls?)\b|\bpupils\b|\btoddlers?\b|\binfants?\b|\bbab(?:y|ies)\b|\bjuveniles?\b|\bteenage(?:rs?)?\b|\bminors\b|"
+        r"\b(?:[1-9]|1[0-7]|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[- ]year[- ]olds?\b|\bson and daughter\b)")
+_HARM = r"(?:\bmurder\w*|\bkill\w*|\bmanslaughter|\bstrangl\w*|\bsmother\w*|\babduct\w*|\bkidnap\w*|\btortur\w*|\bimprison\w*|\bcaptiv\w*|\bdisappear\w*|\bdeaths? of\b|\bsacrific\w*|\binfanticid\w*)"
+CHILD_CASE = re.compile(rf"{_KID}[^.;]{{0,110}}{_HARM}|{_HARM}[^.;]{{0,110}}{_KID}", re.I)
+CHILD_ABUSE = re.compile(r"\b(?:child|children|childhood|minors?|girls?|boys?|daughters?|sons?)\b[^.;]{0,40}\b(?:sexual\w*|abus\w*|molest\w*|rap(?:e|ed|ing)|prostitut\w*|incest\w*)|\b(?:sexual\w*|abus\w*|molest\w*|rap(?:e|ed|ing)|prostitut\w*)[^.;]{0,40}\b(?:child|children|childhood|minors?|girls?|boys?|daughters?)\b|\bp(?:a|ae|e)dophil\w*|\bchild (?:killer|murderer|bride|pornograph\w*)", re.I)
+
+
+def about_child_harm(title, text=""):
+    lead = f"{title or ''}. {(text or '')[:1500]}"
+    return bool(CHILD_CASE.search(lead) or CHILD_ABUSE.search(lead)) or len(CHILD_ABUSE.findall(text or "")) >= 2
+
+
 def is_sensitive(title, text=""):
     """Videos about child victims, sexual crime, suicide or mass-killing are demonetised or removed by YouTube: never pick them."""
-    return bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
+    return about_child_harm(title, text) or bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
 
 
 def yearly_views(title, today=None):
@@ -155,6 +168,7 @@ Find 14 true stories whose YouTube videos or articles got MILLIONS of views (aim
 - plus anything that is trending right now this week (a fresh real incident people are searching for).
 Focus this time on: {category}.
 NOT politics, NOT elections, NOT active wars, NOT celebrity gossip, NOT gory. Not any of: {used}
+Never a story whose victims are mainly children, a child who kills or is accused of a crime, a missing or kidnapped child, or any abuse of a child.
 Every story needs its own English Wikipedia article. Reply with JSON only (no markdown):
 {{"candidates": [{{"wiki": "exact English Wikipedia article title", "kind": "evergreen|news|anniversary", "score": 1-10, "urgency": 1-10, "why": "short", "proof": "example viral video title and its view count"}}]}}"""
 
@@ -169,6 +183,7 @@ C) ON THIS DAY: {anniv}
 D) EVERGREEN with proven huge audience, category "{category}".
 Rules: at least 3 "news" (recent real incident or discovery from A or B, only if suitable ones exist), at least 2 "anniversary", the rest "evergreen" (a mix: famous stories that already have millions of views on YouTube, and at least 3 gripping lesser-known ones).
 ONLY accidents, disasters, crimes, survival, exploration, discoveries, mysteries, history. NO politics, elections, active wars, celebrity private life, sports results, products, gore.
+NEVER a story whose victims are mainly children, a child who kills or is accused of a crime, a missing or kidnapped child, or any abuse of a child. Not even a famous or trending one.
 Never choose anything about: {used}
 Best performers on this channel so far: {best or "not known yet"}
 Score 1-10: "score" = how gripping and shareable as an 8 minute story, "urgency" = how time-sensitive (10 = huge incident right now, 1 = timeless).
