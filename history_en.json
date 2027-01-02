@@ -892,14 +892,14 @@
     "id": "lNaKQgXGYEw",
     "title": "The Final Seconds of Flight 932",
     "hook": "The Deadliest Sports Tragedy",
-    "views": 12,
+    "views": 13,
     "length": 40
    },
    {
     "id": "gChOXmI9nY8",
     "title": "Why Did Flight 932 Keep Descending?",
     "hook": "Into the Fog",
-    "views": 55,
+    "views": 56,
     "length": 56
    },
    {
@@ -912,7 +912,7 @@
   ],
   "views": 4,
   "ctr": 0.0,
-  "shown": 9,
+  "shown": 11,
   "theme": "disasters"
  },
  {
@@ -1343,7 +1343,7 @@
     "id": "Mchs8x2qmqc",
     "title": "The Discovery of the Dyatlov Campsite",
     "hook": "Slashed from the inside",
-    "views": 14,
+    "views": 15,
     "length": 54
    },
    {
@@ -1816,7 +1816,7 @@
     "id": "hZZEHDNXuFY",
     "title": "The Walkie-Talkie Bank Heist",
     "hook": "Secrets Heard on Radio",
-    "views": 5,
+    "views": 6,
     "length": 38
    },
    {
@@ -1835,8 +1835,8 @@
    }
   ],
   "views": 7,
-  "ctr": 0.0211,
-  "shown": 142,
+  "ctr": 0.0252,
+  "shown": 159,
   "theme": "escapes"
  },
  {
@@ -2332,7 +2332,7 @@
     "id": "3Sx1cQkcByc",
     "title": "The Fatal Seconds of Space Shuttle Challenger",
     "hook": "The Warning NASA Ignored",
-    "views": 1270,
+    "views": 1277,
     "length": 31
    },
    {
@@ -2355,8 +2355,8 @@
    "views": 1379,
    "read": "2026-12-30"
   },
-  "ctr": 0.0338,
-  "shown": 207,
+  "ctr": 0.0335,
+  "shown": 209,
   "theme": "engineering failures"
  },
  {
@@ -2760,7 +2760,7 @@
     "id": "FVKIkguw6CY",
     "title": "When Disguised Bombers Attacked Cuba",
     "hook": "The deceptive air strike revealed",
-    "views": 15,
+    "views": 19,
     "length": 58,
     "instagram": {
      "views": 13,
@@ -2779,18 +2779,18 @@
     "id": "xInIPdf3t8s",
     "title": "How Brigade 2506 Was Defeated",
     "hook": "The final hours on the sand",
-    "views": 46,
+    "views": 50,
     "length": 53
    }
   ],
-  "views": 26,
+  "views": 28,
   "facebook": {
    "views": 230,
    "watched_pct": 1.6,
    "read": "2026-12-31"
   },
-  "ctr": 0.0365,
-  "shown": 219,
+  "ctr": 0.0377,
+  "shown": 239,
   "theme": "wars and spies"
  },
  {
@@ -3230,7 +3230,7 @@
     "id": "1W8G1n5VjX0",
     "title": "The 5-Minute Call That Changed Engineering Forever",
     "hook": "A Fatal Phone Call",
-    "views": 0,
+    "views": 1,
     "length": 48,
     "instagram": {
      "views": 16,
@@ -3247,18 +3247,18 @@
     "id": "DOLwjumyw5Y",
     "title": "When 64,000 Pounds Crashed Into the Lobby",
     "hook": "Seconds Before Collapse",
-    "views": 105,
+    "views": 109,
     "length": 48
    },
    {
     "id": "iR97gER9PS0",
     "title": "A 9-Hour Fight for Life Beneath Concrete",
     "hook": "Trapped Under Water",
-    "views": 0,
+    "views": 2,
     "length": 48
    }
   ],
-  "views": 0,
+  "views": 2,
   "facebook": {
    "views": 325,
    "watched_pct": 0.4,
@@ -3269,7 +3269,9 @@
    "drop_line": "Gillum wanted nothing more than to deliver spectacular landmarks that proved modern design could redefine American architecture.",
    "read": "2027-01-01"
   },
-  "theme": "engineering failures"
+  "theme": "engineering failures",
+  "ctr": 0.0,
+  "shown": 2
  },
  {
   "title": "Late Bronze Age Collapse Explained: Why Empires Fell in 1200 BC",
@@ -3683,17 +3685,319 @@
    {
     "id": "rh5eL04HATE",
     "title": "The King Who Sent His Army Away | Late Bronze Age Collapse Explained",
-    "hook": "An Impossible Ancient Choice"
+    "hook": "An Impossible Ancient Choice",
+    "views": 7,
+    "length": 52,
+    "instagram": {
+     "views": 20,
+     "watched_pct": 5.6,
+     "likes": 0,
+     "comments": 0,
+     "shares": 0,
+     "saves": 0,
+     "skipped_pct": 78.9,
+     "read": "2027-01-02"
+    }
    },
    {
     "id": "tZdiHSRxxNM",
     "title": "A King's Desperate Final Cry | Late Bronze Age Collapse Explained",
-    "hook": "The Last Clay Tablet"
+    "hook": "The Last Clay Tablet",
+    "views": 4,
+    "length": 48
    },
    {
     "id": "kH7PCbgM1m0",
     "title": "What Really Destroyed the Bronze Age?",
-    "hook": "Drought or Invasion?"
+    "hook": "Drought or Invasion?",
+    "views": 0,
+    "length": 58
+   }
+  ],
+  "views": 8,
+  "facebook": {
+   "views": 262,
+   "watched_pct": 0.5,
+   "likes": 0,
+   "followers": 0,
+   "comments": 0,
+   "left_at_30s": 11,
+   "drop_line": "In the Dead Sea basin, groundwater levels plummeted by more than fifty meters as mountain rainfall dried to a trickle.",
+   "read": "2027-01-02"
+  },
+  "theme": "ancient civilizations"
+ },
+ {
+  "title": "who is mary bell? Inside the case that shocked Newcastle in 1968",
+  "wiki": "Mary Bell",
+  "mode": "news",
+  "famous": true,
+  "music": [
+   "dark-cavern-ambient.mp3",
+   "mysterious-ambience-song21.mp3"
+  ],
+  "thumb_style": "impact",
+  "thumb_text": "UNSOLVED DARKNESS",
+  "date": "2027-01-02",
+  "id": "oe2cGUUj77E",
+  "length": 940,
+  "marks": [
+   [
+    0,
+    "An eleven-year-old schoolgirl sat quietly in a Newcastle courtroom, accused of ending two young lives."
+   ],
+   [
+    7,
+    "Two preschool boys had vanished from the same industrial neighbourhood within nine weeks."
+   ],
+   [
+    14,
+    "The investigator discovered that the key suspect was younger than many of her playmates."
+   ],
+   [
+    22,
+    "Severe incidents involving other children had already been reported to authorities months earlier."
+   ],
+   [
+    28,
+    "The missing truth was why a child of that age could never truly comprehend what death meant, and we will uncover why that realization took decades to emerge."
+   ],
+   [
+    42,
+    "In the late nineteen-sixties, the riverside suburb of Scotswood in Newcastle upon Tyne stood divided between demolition and survival. Victorian brick terraces were crumbling under iron wrecking balls, leaving barren fields of shattered plaster where local children ran wild."
+   ],
+   [
+    62,
+    "Mary Flora Bell was born on the twenty-sixth of May nineteen fifty-seven in the town of Corbridge, Northumberland. Her seventeen-year-old mother, Betty McCrickett, worked as a prostitute and frequently disappeared to Glasgow for weeks at a time."
+   ],
+   [
+    80,
+    "According to Mary's aunt, Betty rejected her newborn daughter within minutes, demanding that the hospital staff take the baby away. Mary grew up believing her father was William Bell, a violent alcoholic with a history of armed robbery, though his paternity was never confirmed."
+   ],
+   [
+    99,
+    "Despite repeated pleas from family members to take legal custody of the girl, Betty refused to let her go. Reports later revealed that Betty, working as a dominatrix, subjected her young daughter to severe forms of abuse involving adult clients."
+   ],
+   [
+    116,
+    "At Delaval Road Junior School, teachers and classmates noticed that Mary was deeply troubled. She suffered from chronic bedwetting, sudden violent outbursts, and unpredictable shifts in mood that left other children terrified to play near her."
+   ],
+   [
+    133,
+    "Ostracized by most neighbourhood children, Mary spent her afternoons with thirteen-year-old Norma Joyce Bell, the daughter of a next-door neighbour. Although the two girls shared a last name, they were not related by blood."
+   ],
+   [
+    145,
+    "Parallel to St. Margaret's Road lay a sprawling expanse of industrial waste ground running beside the active railway tracks. Local children called this barren wasteland the Tin Lizzie, treating its concrete slabs and rusted iron scrap as their daily playground."
+   ],
+   [
+    164,
+    "You may be wondering why anyone would allow their small children to wander unattended in such a dangerous landscape. In working-class British industrial districts of nineteen sixty-eight, outdoor play was completely free, and parents trusted that the community kept watch."
+   ],
+   [
+    182,
+    "Derelict Victorian dwellings earmarked for demolition stood along St. Margaret's Road, with missing windows and rotting floorboards. Children frequently slipped through unlocked doors into the empty upstairs rooms, turning abandoned homes into secret meeting places."
+   ],
+   [
+    198,
+    "On the twenty-fifth of May nineteen sixty-eight, one day before Mary's eleventh birthday, four-year-old Martin Brown wandered away from his home. He was seen following Mary into the empty house located at eighty-five St. Margaret's Road."
+   ],
+   [
+    213,
+    "Investigators later established that Mary told the four-year-old boy that his throat was sore and offered to massage his neck. Acting alone in the empty upstairs room, she applied fatal pressure to the child's windpipe."
+   ],
+   [
+    227,
+    "At half-past three in the afternoon, three local children discovered Martin lying motionless on his back with his arms outstretched. A local workman named John Hall rushed upstairs and attempted emergency resuscitation, but the little boy could not be revived."
+   ],
+   [
+    243,
+    "Pathologist Bernard Knight conducted the post-mortem examination the next day but could find no obvious marks of violence on Martin's body. An inquest on the seventh of June returned an open verdict, leaving the community believing the death was an unexplained medical incident."
+   ],
+   [
+    264,
+    "On the twenty-sixth of May, Mary's eleventh birthday, she and Norma broke into a nursery on Woodland Crescent. They tore through slate roof tiles, overturned desks, poured ink, and left four bizarre notes claiming responsibility for Martin Brown's death."
+   ],
+   [
+    283,
+    "One note scrawled on paper read, 'I murder so that I may come back', while another directly declared that Martin Brown had been killed. Yet responding police dismissed the nursery break-in as an immature and tasteless prank, failing to connect the handwriting to the open verdict."
+   ],
+   [
+    305,
+    "As July drew to a close, summer holidays brought crowds of neighbourhood children out onto the pavements. On the afternoon of the thirty-first of July nineteen sixty-eight, three-year-old Brian Howe was playing outside his home with his family dog and his siblings."
+   ],
+   [
+    324,
+    "Witnesses saw Brian playing near Mary and Norma Bell as the afternoon advanced. When dinner time passed and the three-year-old failed to return, his parents and neighbours fanned out across Scotswood calling his name into the gathering dusk."
+   ],
+   [
+    339,
+    "At ten past eleven that night, searchers reached the waste ground of the Tin Lizzie. There, concealed between two heavy concrete slabs and partially covered by clumps of pulled weeds, they discovered the motionless body of little Brian Howe."
+   ],
+   [
+    356,
+    "A pair of broken scissors lay near the child's feet, and marks on his body showed puncture wounds, cut hair, and a crude letter carved onto his stomach. The coroner determined the cause of death was strangulation, estimating that Brian had been dead for over seven hours."
+   ],
+   [
+    375,
+    "Crucially, the coroner noted that the relatively limited amount of physical force used to end the child's life pointed toward another child as the perpetrator. Microscopic grey and maroon fabric fibres were carefully lifted from the boy's clothing."
+   ],
+   [
+    393,
+    "The horrifying discovery ignited a massive investigation led by Detective Chief Inspector James Dobson. Over one hundred detectives descended upon Scotswood, systematically interviewing more than twelve hundred local children by the second of August."
+   ],
+   [
+    414,
+    "If you believe the names and memories of young Martin Brown and Brian Howe deserve to be preserved with solemn respect, please take a quiet moment to leave a like on this documentary."
+   ],
+   [
+    426,
+    "When interviewed by detectives on the second of August, Mary Bell suddenly produced an elaborate story. She claimed she had seen an eight-year-old local boy hitting Brian on the wasteland on the afternoon of thirty-first July."
+   ],
+   [
+    440,
+    "Mary added that the boy was covered in weeds and carried a pair of broken scissors, attempting to cut a cat's tail. In that instant, DCI Dobson knew she was involved: the detail of the broken scissors had been kept an absolute police secret."
+   ],
+   [
+    455,
+    "On the afternoon of the fourth of August, Norma Bell's parents phoned the police station to say their daughter wanted to confess what she knew. DCI Dobson drove directly to their home, administered the formal caution, and listened."
+   ],
+   [
+    468,
+    "Norma told Dobson that Mary had guided her to the Tin Lizzie, revealed Brian's body, and demonstrated how she had squeezed his throat. Norma then drew a diagram of the wounds that matched the coroner's post-mortem description exactly."
+   ],
+   [
+    483,
+    "Dobson knew Mary Bell was sharp, articulate, and completely unyielding under questioning, while Norma was suggestible and slow. If you were leading that murder squad on that August night, would you arrest Mary immediately, or wait until forensics confirmed the fibre evidence?"
+   ],
+   [
+    501,
+    "Dobson chose to confront Mary in the early hours of the fifth of August. She proved defiantly defensive, telling the detectives, 'You're trying to brainwash me. I will get a solicitor to get me out of this.'"
+   ],
+   [
+    514,
+    "That afternoon, forensic laboratory results arrived. The grey fibres on Brian Howe's clothing matched Mary's woollen dress precisely, maroon fibres on his shoes matched Norma's skirt, and the identical grey fibres had also been found on Martin Brown."
+   ],
+   [
+    531,
+    "Remember the puzzle from our opening: how could a child carry out such acts without grasping the permanence of death? The laboratory match connected both crimes to Mary, yet her emotional detachment remained completely unexplained."
+   ],
+   [
+    547,
+    "On the evening of the seventh of August, both girls were formally charged with the murder of Brian Howe. When the charges were read aloud, Mary simply replied, 'That's all right by me', while Norma collapsed into tears."
+   ],
+   [
+    561,
+    "In the days following their arrest, both girls underwent extensive psychiatric examinations. The doctors found Norma intellectually delayed and easily led, but Mary presented a far more intricate and disturbing psychological profile."
+   ],
+   [
+    577,
+    "Four psychiatrists examined Mary and determined she suffered from a psychopathic personality disorder. To explain this medical term simply: it meant she lacked the normal emotional capacity to feel empathy, remorse, or guilt for the suffering of others."
+   ],
+   [
+    594,
+    "On the fifth of December nineteen sixty-eight, the trial of Mary Bell and Norma Bell opened at Newcastle Assizes before Mr Justice Cusack. Both girls pleaded not guilty to the murders of Martin Brown and Brian Howe."
+   ],
+   [
+    609,
+    "On the seventeenth of December nineteen sixty-eight, the jury retired to deliberate. After three hours and twenty-five minutes, they returned to deliver their verdicts to a packed and silent courtroom."
+   ],
+   [
+    620,
+    "Mary Bell was cleared of murder but convicted of the manslaughter of both boys on the grounds of diminished responsibility. Norma Bell was acquitted of all charges; Norma clapped her hands with joy, while Mary broke down in tears."
+   ],
+   [
+    635,
+    "Describing Mary as a grave and dangerous risk to other children, Mr Justice Cusack sentenced her to be detained at Her Majesty's pleasure. At eleven years and six months old, she became Britain's youngest convicted female killer."
+   ],
+   [
+    649,
+    "Then, on the eleventh of September nineteen seventy-seven, Bell shocked the nation once again. Alongside fellow inmate Annette Priest, the twenty-year-old absconded from Moor Court, slipping past the open perimeter into the countryside."
+   ],
+   [
+    666,
+    "The two escapees made their way to the seaside resort of Blackpool, staying in local hotels, frequenting amusement arcades, and using the alias Mary Robinson while in the company of two young men."
+   ],
+   [
+    681,
+    "Her freedom lasted only three days. On the thirteenth of September, police tracked her down to the Derbyshire home of one of the men; she had dyed her hair blonde to conceal her identity, but she was returned to custody without resistance."
+   ],
+   [
+    695,
+    "For absconding, Bell lost twenty-eight days of prison privileges. In nineteen seventy-nine, the Home Office transferred her to Askham Grange open prison near York to prepare her for reintegration into society."
+   ],
+   [
+    710,
+    "Following years spent in secure institutions and open facilities, Bell prepared for reintegration by working under supervision in York. After serving eleven and a half years in detention, Mary Bell was formally released from custody in May nineteen eighty, at age twenty-three."
+   ],
+   [
+    730,
+    "Upon her release, a Home Office spokesman stated that Mary Bell wished only to live a normal life and be left alone. Granted official court-ordered anonymity, she began living under the first in a series of legal pseudonyms."
+   ],
+   [
+    745,
+    "In May nineteen eighty-four, four years after gaining her release, Bell gave birth to a daughter. Determined to shield the girl from the horrors of the past, she raised her in total secrecy, never revealing a single word about Scotswood."
+   ],
+   [
+    760,
+    "For fourteen years, the secret held. But in nineteen ninety-eight, investigative reporters discovered Bell's residence in a Sussex coastal resort, where she had been living peacefully with her teenage daughter for eighteen months."
+   ],
+   [
+    774,
+    "Undercover police officers rushed Bell and her fourteen-year-old daughter to a secure safe house, leaving everything behind. The revelation forced the daughter to discover her mother's dark past under the glare of national media frenzy."
+   ],
+   [
+    789,
+    "In nineteen ninety-eight, author Gitta Sereny published 'Cries Unheard', a biographical study based on extensive collaborative interviews with Bell, her family, and the professionals who managed her case."
+   ],
+   [
+    806,
+    "In the book, Bell reflected on her childhood understanding of her crimes, stating: 'I didn't know I had intended for them to be dead forever. Dead for me then did not mean forever.'"
+   ],
+   [
+    819,
+    "Bell also remarked that following her arrest, none of the adults or professionals ever spoke to her in a way that truly made the reality of what she had done feel real to her."
+   ],
+   [
+    831,
+    "Her daughter's original legal protection was set to expire at age eighteen. On the twenty-first of May two thousand and three, Bell won an historic High Court ruling from Dame Elizabeth Butler-Sloss, granting lifelong anonymity to Bell, her daughter, and her granddaughter."
+   ],
+   [
+    849,
+    "To this day, historians and psychologists remain sharply divided. Some argue that severe childhood abuse and sadomasochistic exploitation warped her mind, while others contend that innate psychopathy drove her actions regardless of background. Which explanation do you believe? Let us know in the comments."
+   ],
+   [
+    870,
+    "Weighing the evidence honestly, medical records confirmed an underlying psychopathic personality disorder, yet the horrific negligence and abuse she suffered cannot be separated from her path. What this tragedy teaches us is the catastrophic cost of ignoring early cries for intervention."
+   ],
+   [
+    889,
+    "This resolves the mystery promised at the beginning of our story: Mary Bell's violent actions stemmed from a total lack of empathy and a warped understanding of death, fostered by a childhood devoid of care."
+   ],
+   [
+    903,
+    "On the twenty-third of December twenty twenty-six, the Probation Service quietly informed a surviving sibling of Brian Howe that Mary Bell had passed away. Thank you for walking through this dark history with us; please subscribe to journey with us into our next documentary."
+   ],
+   [
+    925,
+    "Under a hidden name in an undisclosed corner of England, Mary Bell left behind a quiet grave, carrying the final unspoken memories of that nineteen sixty-eight summer to her rest."
+   ]
+  ],
+  "shorts": [
+   {
+    "id": "GXDRHiIYjBM",
+    "title": "When Police Let a Danger Walk Away | Mary Bell",
+    "hook": "Warning ignored by authorities"
+   },
+   {
+    "id": "F7Hao3b4SGk",
+    "title": "The Slip That Broke the Case | Mary Bell",
+    "hook": "A suspect reveals secret details"
+   },
+   {
+    "id": "TJmth_ncvNs",
+    "title": "The 1977 Great Prison Abscond | Mary Bell",
+    "hook": "Escape from an open prison"
    }
   ]
  }
