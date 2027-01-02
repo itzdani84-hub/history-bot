@@ -40,6 +40,18 @@ def cover(token, video_id, thumb):
     except Exception as e: print("Facebook thumbnail not set:", str(e)[:200])
 
 
+def ai_label(token, number, what):
+    """The AI label on posts whose upload has no place for it. Sent after posting, so a refusal can never stop or change the post."""
+    for attempt in range(2):
+        try:
+            r = requests.post(f"https://graph.facebook.com/{('v27.0', VERSION)[attempt]}/{number}", data={"is_ai_generated": "true", "access_token": token}, timeout=60)
+            if r.ok: print(f"AI label on the {what}: OK"); return True
+            last = r.text[:200]
+        except Exception as e: last = type(e).__name__
+        if attempt == 0: time.sleep(20)
+    print(f"AI label on the {what}: not accepted, the post stays as it is:", last); return False
+
+
 def facebook_video(page, token, path, title, description, at, thumb=None):
     """The long video, sent in pieces to the Page's videos."""
     url = f"{VIDEO}/{page}/videos"
@@ -61,6 +73,7 @@ def facebook_video(page, token, path, title, description, at, thumb=None):
     if when(at): data.update(published="false", scheduled_publish_time=when(at))
     check(requests.post(url, data=data, timeout=300))
     cover(token, s["video_id"], thumb)
+    ai_label(token, s["video_id"], "long video")
     return s["video_id"]
 
 
@@ -249,7 +262,9 @@ def facebook_album(page, token, files, message, at):
                     ids.append(check(requests.post(f"{GRAPH}/{page}/photos", data=hidden, files={"source": (Path(p).name, f, "image/jpeg")}, timeout=180))["id"])
             data = {"access_token": token, "message": message, **{f"attached_media[{n}]": json.dumps({"media_fbid": i}) for n, i in enumerate(ids)}}
             if later: data.update(published="false", scheduled_publish_time=later, unpublished_content_type="SCHEDULED")
-            return check(requests.post(f"{GRAPH}/{page}/feed", data=data, timeout=120))["id"]
+            number = check(requests.post(f"{GRAPH}/{page}/feed", data=data, timeout=120))["id"]
+            ai_label(token, number, "picture post")
+            return number
         except RuntimeError as e:                # Facebook said no, so nothing was posted: one more try the other way
             if attempt or not later: raise
             print("Facebook pictures, first way refused:", str(e)[:200])

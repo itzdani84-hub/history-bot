@@ -132,9 +132,14 @@ def about_child_harm(title, text=""):
     return bool(CHILD_CASE.search(lead) or CHILD_ABUSE.search(lead)) or len(CHILD_ABUSE.findall(text or "")) >= 2
 
 
+# The main subject of a story stands in the first lines of its article. Old wars, hijackings and accidents stay allowed.
+GRIM = re.compile(r"\b(?:died by|death by|committed|mass|murder[–-]) ?suicide|\btook (?:his|her|their) own li(?:fe|ves)|\bkilled (?:himself|herself|themselves)\b|\bsuicide (?:attack|bomb)\w*|\bself-immolat\w*|\bterror(?:ist)? (?:attack|bombing)s?|\bcar bomb\w*|"
+                  r"\bmass (?:shooting|stabbing|murder|killing)\w*|\bspree kill\w*|\bserial (?:killer|rapist)\w*|\bgenocid\w*|\bethnic cleansing|\bextermination camp|\bconcentration camp|\bsex(?:ual)? (?:assault|abuse|crime|offen[cs]e|traffick|slave)\w*|\brap(?:ed|ist|ists)\b|\bcannibal (?:killer|murderer)", re.I)
+
+
 def is_sensitive(title, text=""):
     """Videos about child victims, sexual crime, suicide or mass-killing are demonetised or removed by YouTube: never pick them."""
-    return about_child_harm(title, text) or bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
+    return about_child_harm(title, text) or bool(GRIM.search((text or "")[:1200])) or bool(SENSITIVE.search(title or "")) or len(re.findall(r"\b(raped|molested|sexually assaulted|strangled|garrote)\b", (text or "")[:6000], re.I)) >= 1
 
 
 def yearly_views(title, today=None):
@@ -251,6 +256,7 @@ def choose(gemini, gemini_search, hist, taken_all, n, won=(), brain=None):
         if isinstance(e, KeyboardInterrupt): raise
         print("collect failed:", repr(e)[:150]); cands = []
     checked, seen = [], set()
+    import safety; halted = safety.stopped()
     for c in cands:
         if not isinstance(c, dict) or not c.get("wiki"): continue
         kind = c.get("kind", "evergreen")
@@ -258,6 +264,7 @@ def choose(gemini, gemini_search, hist, taken_all, n, won=(), brain=None):
         got = wiki_check(c["wiki"])
         if not got: print("  skip (no article):", c["wiki"]); continue
         title, text = got
+        if title.strip().lower() in halted: print("  skip (stopped by the safety check before):", title); continue
         if is_sensitive(title, text): print("  skip (sensitive topic):", title); continue
         if kind == "news":
             # Gemini often calls old stories 'news'. Real news = the article is in this week's most-read list or a headline names it.

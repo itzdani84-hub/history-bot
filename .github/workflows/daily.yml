@@ -22,6 +22,8 @@ jobs:
       - run: pip install -r requirements.txt && playwright install --with-deps chromium
       - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install transformers
         continue-on-error: true        # for the 3D depth; without it Modal measures the depth, as before
+      - run: pip install nudenet
+        continue-on-error: true        # looks at every finished picture; without it the report says that nothing was checked
       - run: python main.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

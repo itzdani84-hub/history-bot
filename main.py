@@ -386,7 +386,7 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
     try:
         import images
         here = measure.ready()                                              # depth on this free machine, else on Modal as before
-        drawn = []
+        drawn, seen, redone = [], [], set()
         try:
             with images.app.run():
                 flux, refs = images.Flux(), {}                              # one portrait for every stage of life that is shown
@@ -397,20 +397,32 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
                 for a in sorted(set(shown), key=lambda a: (a != main_age, -shown.count(a))):      # the main age first: the other grown-up portraits are drawn after its face
                     k = None if a is None else stage_of(a)
                     if k in refs: continue
+                    small = a is not None and a < 18
                     first = refs.get(stage_of(main_age)) if a is not None and min(a, main_age) >= 20 else None
-                    try: refs[k] = flux.make.remote(dressed(f"Portrait of {hero_look(script, a)}. Head and shoulders, plain background, {ART[theme % 6]}, no text"), first, DRAW, False, bool(first))
+                    ask = dressed(f"Portrait of {hero_look(script, a)}. Head and shoulders, plain background, {ART[theme % 6]}, no text")
+                    try:
+                        refs[k] = flux.make.remote(ask, first, DRAW, False, bool(first))
+                        if safety.undressed(refs[k], small):
+                            print("PORTRAIT drawn again, fully dressed"); refs[k] = flux.make.remote(BARE.sub("", ask) + safety.COVER, first, DRAW, False, bool(first))
+                            if safety.undressed(refs[k], small): refs[k] = None
                     except Exception as e: refs[stage(i)] = None; print("portrait failed, faces may differ:", type(e).__name__)
                 if refs: print("PORTRAITS:", ", ".join("one age" if k is None else STAGES[k][1].split(" with")[0] for k in refs))
                 kind = lambda i: i[0] if isinstance(i, tuple) else "wide"
                 args = [(dressed(aged(p, age_at(i)).replace("HERO:", f"{hero_look(script, age_at(i))}," if hero else "").strip() if "HERO:" in p else p), refs.get(stage(i)) if "HERO:" in p else None, DRAW[::-1] if kind(i) == "tall" else DRAW, kind(i) != "t" and not here) for i, p in jobs]
-                t0 = time.time(); came = []
-                for d in flux.make.starmap(args, return_exceptions=True): drawn.append(d); came.append(time.time())
+                t0 = time.time(); came = []; child = lambda n: bool(YOUNG.search(args[n][0]))
+                import concurrent.futures
+                with concurrent.futures.ThreadPoolExecutor(1) as looks:      # every picture is checked while the next ones are drawn
+                    for d in flux.make.starmap(args, return_exceptions=True): drawn.append(d); came.append(time.time()); seen.append(looks.submit(safety.undressed, d, child(len(drawn) - 1)))
+                    bad = [n for n, f in enumerate(seen) if f.result()]
+                redone.update(bad)
+                for n in bad: print(f"  unsafe picture {n}: {seen[n].result()}, drawn again fully dressed"); drawn[n] = None; args[n] = (BARE.sub("", args[n][0]) + safety.COVER, None, *args[n][2:])
                 lost = [n for n, d in enumerate(drawn) if not isinstance(d, (bytes, tuple))]
                 if lost and len(lost) < len(jobs) // 4:                         # there are no spare pictures any more, so a failed one gets a second try
                     print("drawing again:", len(lost), repr(drawn[lost[0]])[:150])
                     try:
-                        for n, d in zip(lost, list(flux.make.starmap([args[n] for n in lost], return_exceptions=True))): drawn[n] = d
+                        for n, d in zip(lost, list(flux.make.starmap([args[n] for n in lost], return_exceptions=True))): drawn[n] = None if safety.undressed(d, child(n)) else d
                     except Exception as e: print("second try failed:", type(e).__name__)
+                print("PICTURE SAFETY:", "not checked" if not safety.eye() else f"{len(drawn)} checked, {len(bad)} drawn again, {sum(drawn[n] is None for n in bad)} left out")
                 try:
                     half = len(came) // 2
                     if half > 1: print(f"seconds per picture: first half {(came[half - 1] - t0) / half:.2f} (with the start), second half {(came[-1] - came[half - 1]) / (len(came) - half):.2f} | way:", flux.how.remote())
@@ -419,6 +431,8 @@ def ai_images(scenes, theme, script, hist=(), tall=()):
         except Exception as e:
             if len(drawn) < len(jobs) * 0.75: raise                         # nearly all pictures arrived: keep them
             print("Modal closed with an error:", repr(e)[:150])
+        for n, f in enumerate(seen):
+            if n not in redone and f.result(): drawn[n] = None                # Modal broke off before this unsafe picture could be drawn again
         t0 = time.time()                                                    # Modal is closed from here on, so nothing below costs anything
         for n, ((i, _), data) in enumerate(zip(jobs, drawn)):
             data, depth = data if isinstance(data, tuple) else (data, None)
@@ -936,7 +950,7 @@ def upload(s):
     return vid
 
 # ---------- Telegram: a message on EVERY run (success or failure) ----------
-import tg
+import tg, safety
 
 def _crash_hook(et, ev, tb):
     import traceback
@@ -991,6 +1005,13 @@ if __name__ == "__main__":
     if PREVIEW: count = min(count, 1)
     try: import asks; asks.ready(script, CHANNEL, seo_brain(), count) if count else None; asked = asks.spoken(script, CHANNEL, count)
     except Exception as e: asked = []; print("spoken questions skipped:", repr(e)[:150])
+    import topics
+    risky = safety.check_text(gemini, script, topics.CHILD_ABUSE)            # before anything is spoken or drawn, so a stopped story costs nothing
+    if risky:
+        print("STOPPED, not posted:", risky)
+        if os.getenv("UPLOAD", "true") == "true" and not PREVIEW: safety.remember(script["wiki"], risky, datetime.date.today().isoformat())
+        tg.send(f"🛑 reel-bot ({CHANNEL}): today's video was stopped by the safety check and NOT posted.\n\n{script['title']}\nTopic: {script['wiki']}\nReason: {risky}\n\nNothing to do: the next run takes another story.")
+        sys.exit(0)
     total, said = make_audio(script["scenes"], script.get("mood", ""), script.get("mood_end", ""), [m for h in hist[-3:] for m in h.get("music", [])], asked)               # the voice first: it decides which scenes fit into the Shorts
     cuts = shorts.windows(script["scenes"], script.get("shorts"), count) if count else []
     tall = {i for i, s in enumerate(script["scenes"]) for a, b, *_ in cuts if a <= s["start"] < b}
@@ -1057,5 +1078,6 @@ if __name__ == "__main__":
     if vid and not script.get("thumb_ok"): msg += "\n⚠️ YouTube refused the thumbnail. Check youtube.com/verify, then set it by hand."
     if short_ids: msg += "\n\nShorts (in YouTube Studio, set 'Related video' on each to the long video):\n" + "\n".join(f"https://youtube.com/shorts/{i}" for i in short_ids)
     if shared: msg += "\n\n" + "\n".join(shared)
+    if safety.NOTES: msg += "\n\n" + "\n".join(safety.NOTES)
     if theme_news and up: tg.send(theme_news)
     tg.send_all(msg, script, made, OUT, CHANNEL)
